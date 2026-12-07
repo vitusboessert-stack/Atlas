@@ -1,0 +1,6 @@
+{
+  "name": "Atlas",
+  "description": "Minimalistische Krafttraining-App mit Progressive Overload, einheitlichen Übungs-Guides, Fortschrittsgraphen und Excel/PDF Export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
