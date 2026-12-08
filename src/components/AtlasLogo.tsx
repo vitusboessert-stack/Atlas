@@ -17,7 +17,7 @@ export const AtlasLogo: React.FC<AtlasLogoProps> = ({ size = 36, className = '' 
       className={`inline-flex items-center justify-center rounded-[22%] overflow-hidden bg-black shrink-0 select-none ${className}`}
     >
       <img
-        src="/assets/aistudio/image_3254c5e2.png"
+        src={`${import.meta.env.BASE_URL}assets/aistudio/image_3254c5e2.png`}
         alt="Atlas Logo"
         width={size}
         height={size}
