@@ -28,6 +28,7 @@ export const Exercise3DPlayer: React.FC<Exercise3DPlayerProps> = ({
 
   useEffect(() => {
     setPhase('start');
+    setPlaying(true);
   }, [exerciseId]);
 
   useEffect(() => {
@@ -48,7 +49,7 @@ export const Exercise3DPlayer: React.FC<Exercise3DPlayerProps> = ({
     const timer = window.setInterval(() => {
       if (!isVisible || document.visibilityState === 'hidden') return;
       setPhase((prev) => (prev === 'start' ? 'peak' : 'start'));
-    }, 1150);
+    }, 1200);
 
     return () => {
       clearInterval(timer);
@@ -71,30 +72,28 @@ export const Exercise3DPlayer: React.FC<Exercise3DPlayerProps> = ({
                   src={spec.studioFrames.start}
                   alt={`${exerciseName} – Ausgangsposition`}
                   referrerPolicy="no-referrer"
-                  className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-300 ${
-                    phase === 'start' ? 'opacity-100' : 'opacity-0'
-                  }`}
+                  className="absolute inset-0 w-full h-full object-contain"
                 />
                 <img
                   src={spec.studioFrames.peak}
                   alt={`${exerciseName} – Endposition`}
                   referrerPolicy="no-referrer"
-                  className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-300 ${
+                  className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-600 ease-in-out ${
                     phase === 'peak' ? 'opacity-100' : 'opacity-0'
                   }`}
                 />
 
-                {/* Minimal Play / Pause Toggle */}
+                {/* iOS Blue Play / Pause Toggle */}
                 <button
                   type="button"
                   onClick={() => setPlaying((p) => !p)}
-                  className="absolute bottom-3 right-3 w-10 h-9 rounded-xl bg-[#007AFF]/15 dark:bg-[#0A84FF]/20 hover:bg-[#007AFF]/25 dark:hover:bg-[#0A84FF]/30 text-[#007AFF] dark:text-[#0A84FF] flex items-center justify-center transition-colors backdrop-blur-xs"
+                  className="absolute bottom-3 right-3 z-10 min-w-[44px] min-h-[44px] px-3 rounded-xl bg-[#007AFF] dark:bg-[#0A84FF] hover:bg-[#0066D6] dark:hover:bg-[#0070E0] active:scale-95 text-white flex items-center justify-center transition-all shadow-md"
                   aria-label={playing ? 'Animation pausieren' : 'Animation abspielen'}
                 >
                   {playing ? (
                     <Pause className="w-4 h-4 fill-current" />
                   ) : (
-                    <Play className="w-4 h-4 fill-current" />
+                    <Play className="w-4 h-4 fill-current ml-0.5" />
                   )}
                 </button>
               </>

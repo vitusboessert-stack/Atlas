@@ -34,6 +34,30 @@ import shrugImg from '../assets/images/studio_shrug_1796723062355.jpg';
 import reverseFlyImg from '../assets/images/studio_reverse_fly_1796723061431.jpg';
 import latPulloverImg from '../assets/images/studio_lat_pullover_1796723061968.jpg';
 import cableFlyImg from '../assets/images/studio_cable_fly_1796723064354.jpg';
+import pullUpStartImg from '../assets/images/studio_pull_up_start_1796724589418.jpg';
+import bicepCurlStartImg from '../assets/images/studio_bicep_curl_start_1796724591118.jpg';
+import overheadPressStartImg from '../assets/images/studio_overhead_press_start_1796724591137.jpg';
+import tricepsPushdownStartImg from '../assets/images/studio_triceps_pushdown_start_1796724591287.jpg';
+import lateralRaiseStartImg from '../assets/images/studio_lateral_raise_start_1796724592553.jpg';
+import inclinePressPeakImg from '../assets/images/studio_incline_press_peak_1796724857870.jpg';
+import seatedRowPeakImg from '../assets/images/studio_seated_row_peak_1796724858775.jpg';
+import legExtensionStartImg from '../assets/images/studio_leg_extension_start_1796724858462.jpg';
+import legPressPeakImg from '../assets/images/studio_leg_press_peak_1796724859424.jpg';
+import chestFlyPeakImg from '../assets/images/studio_chest_fly_peak_1796724861495.jpg';
+import cableFlyStartImg from '../assets/images/studio_cable_fly_start_1796725046864.jpg';
+import dbRowPeakImg from '../assets/images/studio_db_row_peak_1796725047867.jpg';
+import legCurlStartImg from '../assets/images/studio_leg_curl_start_1796725048036.jpg';
+import preacherCurlStartImg from '../assets/images/studio_preacher_curl_start_1796725048515.jpg';
+import skullcrusherPeakImg from '../assets/images/studio_skullcrusher_peak_1796725050188.jpg';
+import flatLegRaiseStartImg from '../assets/images/studio_flat_leg_raise_start_1796725265476.jpg';
+import calfRaisePeakImg from '../assets/images/studio_calf_raise_peak_1796725265921.jpg';
+import latPulloverStartImg from '../assets/images/studio_lat_pullover_start_1796725497341.jpg';
+import hipThrustBottomImg from '../assets/images/studio_hip_thrust_bottom_1796725497015.jpg';
+import dipsTopImg from '../assets/images/studio_dips_top_1796725498916.jpg';
+import bulgarianTopImg from '../assets/images/studio_bulgarian_top_1796725498726.jpg';
+import facePullExtendedImg from '../assets/images/studio_face_pull_extended_1796725500154.jpg';
+import reverseFlyClosedImg from '../assets/images/studio_reverse_fly_closed_1796725500486.jpg';
+import shrugPeakImg from '../assets/images/studio_shrug_peak_1796725729891.jpg';
 
 export type MuscleGroupKey =
   | 'upperChest'
@@ -126,39 +150,39 @@ const STUDIO_IMAGE_MAP: Record<string, StudioFramePair> = {
   squat_barbell: { start: squatStartImg, peak: squatPeakImg, animated: true },
   deadlift_barbell: { start: deadliftStartImg, peak: deadliftPeakImg, animated: true },
   lat_pulldown_cable: { start: latPulldownStartImg, peak: latPulldownPeakImg, animated: true },
-  overhead_press_barbell: { start: overheadPressImg, peak: overheadPressImg, animated: false },
-  strict_military_press_barbell: { start: overheadPressImg, peak: overheadPressImg, animated: false },
-  bicep_curl_dumbbell: { start: bicepCurlImg, peak: bicepCurlImg, animated: false },
-  seated_biceps_curls: { start: bicepCurlImg, peak: bicepCurlImg, animated: false },
-  triceps_pushdown_straight_bar: { start: tricepsPushdownImg, peak: tricepsPushdownImg, animated: false },
-  triceps_extension_cable: { start: tricepsPushdownImg, peak: tricepsPushdownImg, animated: false },
-  seated_row_machine: { start: seatedRowImg, peak: seatedRowImg, animated: false },
-  leg_extension_machine: { start: legExtensionImg, peak: legExtensionImg, animated: false },
-  chest_fly_butterfly: { start: chestFlyImg, peak: chestFlyImg, animated: false },
-  cable_fly: { start: cableFlyImg, peak: cableFlyImg, animated: false },
-  incline_dumbbell_press: { start: inclinePressImg, peak: inclinePressImg, animated: false },
-  incline_bench_press_barbell: { start: inclinePressImg, peak: inclinePressImg, animated: false },
-  incline_chest_press_machine: { start: inclinePressImg, peak: inclinePressImg, animated: false },
-  chest_press_machine: { start: benchPressPeakImg, peak: benchPressPeakImg, animated: false },
-  seated_lateral_raises: { start: lateralRaiseImg, peak: lateralRaiseImg, animated: false },
-  pull_up: { start: pullUpImg, peak: pullUpImg, animated: false },
-  bent_over_row_dumbbell: { start: dbRowImg, peak: dbRowImg, animated: false },
-  hip_thrust_barbell: { start: hipThrustImg, peak: hipThrustImg, animated: false },
-  leg_curl_machine: { start: legCurlImg, peak: legCurlImg, animated: false },
-  romanian_deadlift_barbell: { start: deadliftStartImg, peak: deadliftStartImg, animated: false },
-  arnold_press_dumbbell: { start: overheadPressImg, peak: overheadPressImg, animated: false },
-  hammer_curl_dumbbell: { start: bicepCurlImg, peak: bicepCurlImg, animated: false },
-  leg_press_machine: { start: legPressImg, peak: legPressImg, animated: false },
-  dip_bodyweight: { start: dipsImg, peak: dipsImg, animated: false },
-  preacher_curls: { start: preacherCurlImg, peak: preacherCurlImg, animated: false },
-  skullcrusher_barbell_dumbbell: { start: skullcrusherImg, peak: skullcrusherImg, animated: false },
-  bulgarian_split_squat: { start: bulgarianSplitSquatImg, peak: bulgarianSplitSquatImg, animated: false },
-  face_pull_cable: { start: facePullImg, peak: facePullImg, animated: false },
-  flat_leg_raise: { start: flatLegRaiseImg, peak: flatLegRaiseImg, animated: false },
-  standing_calf_raise_dumbbell: { start: calfRaiseImg, peak: calfRaiseImg, animated: false },
-  shrug_dumbbell: { start: shrugImg, peak: shrugImg, animated: false },
-  reverse_fly: { start: reverseFlyImg, peak: reverseFlyImg, animated: false },
-  lat_pullover: { start: latPulloverImg, peak: latPulloverImg, animated: false },
+  overhead_press_barbell: { start: overheadPressStartImg, peak: overheadPressImg, animated: true },
+  strict_military_press_barbell: { start: overheadPressStartImg, peak: overheadPressImg, animated: true },
+  bicep_curl_dumbbell: { start: bicepCurlStartImg, peak: bicepCurlImg, animated: true },
+  seated_biceps_curls: { start: bicepCurlStartImg, peak: bicepCurlImg, animated: true },
+  triceps_pushdown_straight_bar: { start: tricepsPushdownStartImg, peak: tricepsPushdownImg, animated: true },
+  triceps_extension_cable: { start: tricepsPushdownStartImg, peak: tricepsPushdownImg, animated: true },
+  seated_row_machine: { start: seatedRowImg, peak: seatedRowPeakImg, animated: true },
+  leg_extension_machine: { start: legExtensionStartImg, peak: legExtensionImg, animated: true },
+  chest_fly_butterfly: { start: chestFlyImg, peak: chestFlyPeakImg, animated: true },
+  cable_fly: { start: cableFlyStartImg, peak: cableFlyImg, animated: true },
+  incline_dumbbell_press: { start: inclinePressImg, peak: inclinePressPeakImg, animated: true },
+  incline_bench_press_barbell: { start: inclinePressImg, peak: inclinePressPeakImg, animated: true },
+  incline_chest_press_machine: { start: inclinePressImg, peak: inclinePressPeakImg, animated: true },
+  chest_press_machine: { start: benchPressStartImg, peak: benchPressPeakImg, animated: true },
+  seated_lateral_raises: { start: lateralRaiseStartImg, peak: lateralRaiseImg, animated: true },
+  pull_up: { start: pullUpStartImg, peak: pullUpImg, animated: true },
+  bent_over_row_dumbbell: { start: dbRowImg, peak: dbRowPeakImg, animated: true },
+  hip_thrust_barbell: { start: hipThrustBottomImg, peak: hipThrustImg, animated: true },
+  leg_curl_machine: { start: legCurlStartImg, peak: legCurlImg, animated: true },
+  romanian_deadlift_barbell: { start: deadliftPeakImg, peak: deadliftStartImg, animated: true },
+  arnold_press_dumbbell: { start: overheadPressStartImg, peak: overheadPressImg, animated: true },
+  hammer_curl_dumbbell: { start: bicepCurlStartImg, peak: bicepCurlImg, animated: true },
+  leg_press_machine: { start: legPressImg, peak: legPressPeakImg, animated: true },
+  dip_bodyweight: { start: dipsTopImg, peak: dipsImg, animated: true },
+  preacher_curls: { start: preacherCurlStartImg, peak: preacherCurlImg, animated: true },
+  skullcrusher_barbell_dumbbell: { start: skullcrusherImg, peak: skullcrusherPeakImg, animated: true },
+  bulgarian_split_squat: { start: bulgarianTopImg, peak: bulgarianSplitSquatImg, animated: true },
+  face_pull_cable: { start: facePullExtendedImg, peak: facePullImg, animated: true },
+  flat_leg_raise: { start: flatLegRaiseStartImg, peak: flatLegRaiseImg, animated: true },
+  standing_calf_raise_dumbbell: { start: calfRaiseImg, peak: calfRaisePeakImg, animated: true },
+  shrug_dumbbell: { start: shrugImg, peak: shrugPeakImg, animated: true },
+  reverse_fly: { start: reverseFlyClosedImg, peak: reverseFlyImg, animated: true },
+  lat_pullover: { start: latPulloverStartImg, peak: latPulloverImg, animated: true },
 };
 
 const EXERCISE_CONFIG: Record<
