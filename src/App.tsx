@@ -30,7 +30,11 @@ import {
   updateLocalTemplate,
   type AtlasTheme,
 } from './lib/localStore';
-import { calculateProgressiveOverload, getPreviousSetsForExercise } from './lib/overload';
+import {
+  calculateProgressiveOverload,
+  evaluateWorkoutPRs,
+  getPreviousSetsForExercise,
+} from './lib/overload';
 import { formatDuration } from './lib/units';
 import type {
   ActiveWorkoutDraft,
@@ -190,10 +194,11 @@ function AtlasApp() {
 
       const setsCount = customSets
         ? customSets.length
-        : Math.max(te.targetSets, prevSets.length || 0);
+        : Math.max(1, te.targetSets);
+      const fallbackPrev = prevSets[prevSets.length - 1];
       const sets = Array.from({ length: setsCount }, (_, i) => {
         const tplSet = customSets?.[i];
-        const prev = prevSets[i];
+        const prev = prevSets[i] ?? fallbackPrev;
         const useOverload = Boolean(overload?.isOverloadExpected && i === 0);
         const defaultRest = te.restSeconds || def?.defaultRestSeconds || 120;
 
@@ -210,7 +215,7 @@ function AtlasApp() {
               ? tplSet.reps
               : prev?.reps || te.targetRepsMin,
           completed: false,
-          isWarmup: tplSet ? Boolean(tplSet.isWarmup) : prev?.isWarmup || false,
+          isWarmup: tplSet ? Boolean(tplSet.isWarmup) : false,
           restSeconds:
             tplSet && tplSet.restSeconds !== undefined ? tplSet.restSeconds : defaultRest,
         };
@@ -235,7 +240,12 @@ function AtlasApp() {
   };
 
   const handleFinishWorkout = async (draft: ActiveWorkoutDraft, durationSeconds: number) => {
-    if (!profile) return;
+    if (!profile) {
+      throw new Error('Profil nicht geladen');
+    }
+    const prSummary = evaluateWorkoutPRs(draft.exercises, workouts);
+    const totalWorkoutsCount = workouts.length + 1;
+
     const totalVolumeKg = draft.exercises.reduce(
       (sum, ex) =>
         sum +
@@ -266,9 +276,13 @@ function AtlasApp() {
         ),
       );
     }
-    setActiveDraft(null);
-    setWorkoutSheetOpen(false);
-    setActiveTab('start');
+
+    return {
+      workout: saved,
+      totalWorkouts: totalWorkoutsCount,
+      prCount: prSummary.prCount,
+      prExerciseIds: prSummary.prExerciseIds,
+    };
   };
 
   if (!profile || !profile.onboardingCompleted) {
@@ -538,9 +552,13 @@ function AtlasApp() {
           workouts={workouts}
           unit={unit}
           goal={profile.fitnessGoal}
-          onToggleUnit={handleToggleUnit}
           onUpdateDraft={setActiveDraft}
           onFinishWorkout={handleFinishWorkout}
+          onDismissSummary={() => {
+            setActiveDraft(null);
+            setWorkoutSheetOpen(false);
+            setActiveTab('start');
+          }}
           onCancelWorkout={() => {
             setActiveDraft(null);
             setWorkoutSheetOpen(false);

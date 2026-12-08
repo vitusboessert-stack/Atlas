@@ -152,9 +152,32 @@ export function exportWorkoutsToPDF(
   );
 }
 
+function parseLocaleNumber(val: unknown): number {
+  if (typeof val === 'number') return Number.isFinite(val) ? val : NaN;
+  if (val === null || val === undefined) return NaN;
+  const cleaned = String(val).trim().replace(',', '.');
+  if (!cleaned) return NaN;
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? num : NaN;
+}
+
+function parseDurationMinutes(val: unknown): number {
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  const raw = String(val ?? '').trim().toLowerCase();
+  if (!raw) return 45;
+  const hMatch = raw.match(/(\d+)\s*h/);
+  const mMatch = raw.match(/(\d+)\s*m/);
+  if (hMatch || mMatch) {
+    return (hMatch ? Number(hMatch[1]) * 60 : 0) + (mMatch ? Number(mMatch[1]) : 0);
+  }
+  const num = parseLocaleNumber(raw);
+  return Number.isFinite(num) ? num : 45;
+}
+
 /**
  * Parses uploaded Excel (.xlsx / .xls / .csv) workout logs into Atlas WorkoutLog drafts.
- * Supports both Atlas export format and common Strong/CSV column headers.
+ * Supports Atlas export format as well as Strong / Hevy / generic CSV exports.
+ * Imported entries populate the historical workout database only (never modifying templates).
  */
 export async function parseExcelWorkouts(
   file: File,
@@ -184,10 +207,19 @@ export async function parseExcelWorkouts(
   >();
 
   for (const row of rows) {
-    const rawDate = String(row.Datum ?? row.Date ?? new Date().toISOString().slice(0, 10)).trim();
-    const rawTitle = String(row.Workout ?? row['Workout Name'] ?? 'Importiertes Workout').trim();
-    const rawExName = String(row.Uebung ?? row['Übung'] ?? row['Exercise Name'] ?? '').trim();
+    const rawDate = String(
+      row.Datum ?? row.Date ?? row['Start Time'] ?? row.start_time ?? new Date().toISOString().slice(0, 10),
+    ).trim();
+    const rawTitle = String(
+      row.Workout ?? row['Workout Name'] ?? row.Title ?? row.title ?? 'Importiertes Workout',
+    ).trim();
+    const rawExName = String(
+      row.Uebung ?? row['Übung'] ?? row['Exercise Name'] ?? row.Exercise ?? row.exercise_title ?? '',
+    ).trim();
     if (!rawExName) continue;
+
+    const rawSetOrder = String(row['Set Order'] ?? row.Typ ?? row.set_type ?? '').trim().toLowerCase();
+    if (rawSetOrder === 'rest timer' || rawSetOrder === 'note') continue;
 
     const rawExId = String(row.ExerciseId ?? '').trim();
     const matchedDef = catalog.find(
@@ -200,14 +232,20 @@ export async function parseExcelWorkouts(
         .replace(/[^a-z0-9]+/g, '_')
         .replace(/^_|_$/g, '');
 
-    const rawKg = Number(row.GewichtKg);
-    const rawGenericWeight = Number(row.Weight ?? row.Gewicht ?? 0);
+    const rawKg = parseLocaleNumber(row.GewichtKg ?? row['Gewicht (kg)'] ?? row['Weight (kg)'] ?? row.weight_kg);
+    const rawLbs = parseLocaleNumber(row['Weight (lbs)'] ?? row.weight_lbs);
+    const rawGenericWeight = parseLocaleNumber(row.Weight ?? row.Gewicht ?? 0);
     const weightKg = Number.isFinite(rawKg)
       ? rawKg
-      : fromDisplayWeight(Number.isFinite(rawGenericWeight) ? rawGenericWeight : 0, fallbackUnit);
+      : Number.isFinite(rawLbs)
+        ? fromDisplayWeight(rawLbs, 'lbs')
+        : fromDisplayWeight(Number.isFinite(rawGenericWeight) ? rawGenericWeight : 0, fallbackUnit);
 
-    const reps = Math.max(0, Math.round(Number(row.Reps ?? row.Wiederholungen ?? 0)));
-    const durationMin = Number(row.DauerMinuten ?? row.Duration ?? 45);
+    const parsedReps = parseLocaleNumber(row.Reps ?? row.Wiederholungen ?? row.reps ?? 0);
+    const reps = Math.max(0, Math.round(Number.isFinite(parsedReps) ? parsedReps : 0));
+    if (reps === 0 && weightKg === 0) continue;
+
+    const durationMin = parseDurationMinutes(row.DauerMinuten ?? row.Duration);
     const parsedDate = new Date(rawDate);
     const isoDate = Number.isNaN(parsedDate.getTime())
       ? new Date().toISOString()
@@ -219,7 +257,7 @@ export async function parseExcelWorkouts(
       group = {
         dateIso: isoDate,
         title: rawTitle,
-        durationSeconds: Math.max(60, Math.round((Number.isFinite(durationMin) ? durationMin : 45) * 60)),
+        durationSeconds: Math.max(60, Math.round(durationMin * 60)),
         exercises: new Map(),
       };
       grouped.set(key, group);
@@ -241,7 +279,7 @@ export async function parseExcelWorkouts(
       weightKg: Math.max(0, weightKg),
       reps,
       completed: true,
-      isWarmup: String(row.Typ ?? '').toLowerCase() === 'warmup',
+      isWarmup: rawSetOrder === 'warmup' || rawSetOrder === 'w',
     });
   }
 

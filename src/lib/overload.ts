@@ -120,11 +120,88 @@ export function getPreviousSetsForExercise(
   );
   for (const w of sorted) {
     const found = w.exercises.find((e) => e.exerciseId === exerciseId);
-    if (found && found.sets.length > 0) {
-      return found.sets;
-    }
+    if (!found) continue;
+    const valid = found.sets.filter((s) => s.completed && s.reps > 0);
+    if (valid.length === 0) continue;
+    const working = valid.filter((s) => !s.isWarmup);
+    return working.length > 0 ? working : valid;
   }
   return [];
+}
+
+export interface WorkoutPRSummary {
+  prCount: number;
+  prExerciseIds: string[];
+}
+
+/**
+ * Evaluates Personal Records (PRs) achieved in the completed exercises by comparing
+ * every completed working set against all historical sessions in the database.
+ */
+export function evaluateWorkoutPRs(
+  completedExercises: { exerciseId: string; sets: LoggedSet[] }[],
+  previousWorkouts: WorkoutLog[],
+): WorkoutPRSummary {
+  let prCount = 0;
+  const prExerciseIds: string[] = [];
+
+  for (const ex of completedExercises) {
+    const currentSets = ex.sets.filter((s) => s.completed && !s.isWarmup && s.reps > 0);
+    if (currentSets.length === 0) continue;
+
+    const historicalSets: LoggedSet[] = [];
+    for (const prevWorkout of previousWorkouts) {
+      const match = prevWorkout.exercises.find((e) => e.exerciseId === ex.exerciseId);
+      if (!match) continue;
+      for (const s of match.sets) {
+        if (s.completed && !s.isWarmup && s.reps > 0) {
+          historicalSets.push(s);
+        }
+      }
+    }
+
+    // Require at least one prior logged session to beat a record
+    if (historicalSets.length === 0) continue;
+
+    let histMaxWeight = 0;
+    let histMax1RM = 0;
+    let histMaxVolume = 0;
+    let histMaxReps = 0;
+
+    for (const hs of historicalSets) {
+      if (hs.weightKg > histMaxWeight) histMaxWeight = hs.weightKg;
+      if (hs.reps > histMaxReps) histMaxReps = hs.reps;
+      const vol = hs.weightKg * hs.reps;
+      if (vol > histMaxVolume) histMaxVolume = vol;
+      const e1rm = estimateOneRepMaxKg(hs.weightKg, hs.reps);
+      if (e1rm > histMax1RM) histMax1RM = e1rm;
+    }
+
+    let beatWeight = false;
+    let beat1RM = false;
+    let beatBodyweightReps = false;
+
+    for (const cs of currentSets) {
+      if (cs.weightKg > 0) {
+        if (cs.weightKg > histMaxWeight) beatWeight = true;
+        if (estimateOneRepMaxKg(cs.weightKg, cs.reps) > histMax1RM) beat1RM = true;
+      } else if (histMaxWeight === 0 && cs.reps > histMaxReps) {
+        beatBodyweightReps = true;
+      }
+    }
+
+    const exercisePRs =
+      (beatWeight ? 1 : 0) +
+      (beat1RM && !beatWeight ? 1 : beat1RM && beatWeight ? 0 : 0) +
+      (beatBodyweightReps ? 1 : 0);
+
+    if (exercisePRs > 0) {
+      prCount += exercisePRs;
+      prExerciseIds.push(ex.exerciseId);
+    }
+  }
+
+  return { prCount, prExerciseIds };
 }
 
 export interface ExerciseHistoryPoint {
