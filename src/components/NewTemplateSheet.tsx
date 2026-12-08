@@ -260,8 +260,8 @@ export const NewTemplateSheet: React.FC<NewTemplateSheetProps> = ({
       aria-label={isEditing ? 'Edit Template' : 'New Template'}
     >
       {/* Native iOS Frosted Sheet Top Bar */}
-      <header className="sticky top-0 z-30 bg-white/88 dark:bg-black/90 backdrop-blur-xl border-b border-zinc-200/80 dark:border-white/10 px-4 py-3">
-        <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-30 bg-white/88 dark:bg-black/90 backdrop-blur-xl border-b border-zinc-200/80 dark:border-white/10 pt-[env(safe-area-inset-top)]">
+        <div className="px-4 py-3 max-w-3xl mx-auto flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onClose}

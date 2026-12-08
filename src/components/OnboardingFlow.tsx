@@ -9,7 +9,7 @@ import type {
   WeightUnit,
 } from '../types/atlas';
 import type { AtlasTheme } from '../lib/localStore';
-import { fromDisplayWeight, toDisplayWeight } from '../lib/units';
+import { fromDisplayWeight } from '../lib/units';
 
 interface OnboardingFlowProps {
   theme: AtlasTheme;
@@ -85,7 +85,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   // Step 1: Username & Avatar
   const [displayName, setDisplayName] = useState('');
   const [avatarDataUrl, setAvatarDataUrl] = useState<string>('');
-  const [preferredUnit, setPreferredUnit] = useState<WeightUnit>('kg');
+  const preferredUnit: WeightUnit = 'kg';
 
   // Step 2: Measurements (Height & Weight)
   const [heightCm, setHeightCm] = useState<string>('180');
@@ -95,13 +95,6 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [fitnessGoal, setFitnessGoal] = useState<FitnessGoal>('hypertrophy');
   const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>('intermediate');
   const [weeklyTargetDays, setWeeklyTargetDays] = useState<number>(4);
-
-  const handleUnitToggle = (nextUnit: WeightUnit) => {
-    if (nextUnit === preferredUnit) return;
-    const wKg = fromDisplayWeight(Number(weightInput) || 0, preferredUnit);
-    setPreferredUnit(nextUnit);
-    if (wKg > 0) setWeightInput(String(toDisplayWeight(wKg, nextUnit)));
-  };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -168,52 +161,25 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F6F3] dark:bg-black text-zinc-900 dark:text-white flex flex-col p-6 md:p-10 transition-colors">
-      <header className="w-full max-w-4xl mx-auto flex items-center justify-between gap-4">
+    <div className="min-h-[100dvh] bg-[#F6F6F3] dark:bg-black text-zinc-900 dark:text-white flex flex-col px-5 pb-6 md:px-10 md:pb-10 pt-[env(safe-area-inset-top)] transition-colors">
+      <header className="w-full max-w-4xl mx-auto pt-4 sm:pt-7 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
           <AtlasLogo size={34} />
           <span className="font-display text-lg font-bold tracking-tight">Atlas</span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onChangeTheme(theme === 'dark' ? 'light' : 'dark')}
-            className="w-9 h-9 rounded-xl bg-white dark:bg-[#141418] border border-black/10 dark:border-white/10 flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors"
-            aria-label={theme === 'dark' ? 'Helles Design aktivieren' : 'Dunkles Design aktivieren'}
-            title={theme === 'dark' ? 'Hell' : 'Dunkel'}
-          >
-            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-
-          <div className="flex items-center bg-white dark:bg-[#141418] border border-black/10 dark:border-white/10 rounded-xl p-0.5 shadow-xs">
-            <button
-              type="button"
-              onClick={() => handleUnitToggle('kg')}
-              className={`min-h-[32px] px-3 rounded-lg text-xs font-semibold transition-colors ${
-                preferredUnit === 'kg'
-                  ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
-                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
-              }`}
-            >
-              kg
-            </button>
-            <button
-              type="button"
-              onClick={() => handleUnitToggle('lbs')}
-              className={`min-h-[32px] px-3 rounded-lg text-xs font-semibold transition-colors ${
-                preferredUnit === 'lbs'
-                  ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
-                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
-              }`}
-            >
-              lbs
-            </button>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={() => onChangeTheme(theme === 'dark' ? 'light' : 'dark')}
+          className="w-10 h-10 rounded-xl bg-white dark:bg-[#141418] border border-black/10 dark:border-white/10 flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors shrink-0"
+          aria-label={theme === 'dark' ? 'Helles Design aktivieren' : 'Dunkles Design aktivieren'}
+          title={theme === 'dark' ? 'Hell' : 'Dunkel'}
+        >
+          {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </button>
       </header>
 
-      <main className="flex-1 flex items-center justify-center py-8">
+      <main className="flex-1 flex items-center justify-center pt-2 pb-20 sm:pb-24">
         <div className="max-w-md w-full rounded-3xl bg-white dark:bg-[#111114] border border-black/10 dark:border-white/10 p-6 sm:p-7 shadow-sm space-y-6 animate-atlas-fade">
           <div className="grid grid-cols-3 gap-2">
             {[1, 2, 3].map((num) => (

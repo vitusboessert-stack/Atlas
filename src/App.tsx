@@ -360,38 +360,40 @@ function AtlasApp() {
       {/* Main Content Shell */}
       <div className="flex-1 lg:pl-64 flex flex-col min-h-screen">
         {/* Top Bar: Frosted iOS translucent header with App Icon Left, Avatar Right (same size) */}
-        <header className="sticky top-0 z-30 bg-[#F6F6F3]/85 dark:bg-black/85 backdrop-blur-xl border-b border-black/8 dark:border-white/10 px-4 sm:px-8 h-14 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <AtlasLogo size={34} className="lg:hidden" />
-            <span className="font-display text-lg font-bold tracking-tight lg:hidden">Atlas</span>
-            <span className="hidden lg:inline text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              {profile.displayName} · Progressive Overload Aktiv
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab((prev) => (prev === 'profile' ? 'start' : 'profile'))}
-            className={`w-[34px] h-[34px] rounded-full overflow-hidden flex items-center justify-center shrink-0 transition-all active:scale-95 ${
-              activeTab === 'profile'
-                ? 'ring-2 ring-[#007AFF] dark:ring-[#0A84FF]'
-                : 'border border-black/15 dark:border-white/20 hover:border-black/40 dark:hover:border-white/50'
-            }`}
-            aria-label="Profil & Maße öffnen"
-            title="Profil öffnen"
-          >
-            {profile.avatarDataUrl ? (
-              <img
-                src={profile.avatarDataUrl}
-                alt={profile.displayName}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span className="w-full h-full bg-zinc-200 dark:bg-[#1C1C21] text-[11px] font-bold text-zinc-800 dark:text-white flex items-center justify-center">
-                {initials}
+        <header className="sticky top-0 z-30 bg-[#F6F6F3]/85 dark:bg-black/85 backdrop-blur-xl border-b border-black/8 dark:border-white/10 pt-[env(safe-area-inset-top)]">
+          <div className="px-4 sm:px-8 h-14 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              <AtlasLogo size={34} className="lg:hidden" />
+              <span className="font-display text-lg font-bold tracking-tight lg:hidden">Atlas</span>
+              <span className="hidden lg:inline text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                {profile.displayName} · Progressive Overload Aktiv
               </span>
-            )}
-          </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab((prev) => (prev === 'profile' ? 'start' : 'profile'))}
+              className={`w-[34px] h-[34px] rounded-full overflow-hidden flex items-center justify-center shrink-0 transition-all active:scale-95 ${
+                activeTab === 'profile'
+                  ? 'ring-2 ring-[#007AFF] dark:ring-[#0A84FF]'
+                  : 'border border-black/15 dark:border-white/20 hover:border-black/40 dark:hover:border-white/50'
+              }`}
+              aria-label="Profil & Maße öffnen"
+              title="Profil öffnen"
+            >
+              {profile.avatarDataUrl ? (
+                <img
+                  src={profile.avatarDataUrl}
+                  alt={profile.displayName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span className="w-full h-full bg-zinc-200 dark:bg-[#1C1C21] text-[11px] font-bold text-zinc-800 dark:text-white flex items-center justify-center">
+                  {initials}
+                </span>
+              )}
+            </button>
+          </div>
         </header>
 
         <main

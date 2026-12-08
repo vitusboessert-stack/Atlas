@@ -22,7 +22,7 @@ export const ExerciseThumbnail: React.FC<ExerciseThumbnailProps> = ({
   const showImage = Boolean(spec.thumbnailUrl && !failed);
 
   return (
-    <div className="w-12 h-12 rounded-xl bg-[#ECEEF2] border border-black/10 dark:border-white/15 flex flex-col items-center justify-center shrink-0 overflow-hidden shadow-xs relative">
+    <div className="w-12 h-12 rounded-xl bg-white border border-black/10 dark:border-white/15 flex flex-col items-center justify-center shrink-0 overflow-hidden shadow-xs relative">
       {showImage && spec.thumbnailUrl ? (
         <img
           src={spec.thumbnailUrl}

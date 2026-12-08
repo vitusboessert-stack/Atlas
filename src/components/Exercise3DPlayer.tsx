@@ -59,10 +59,10 @@ export const Exercise3DPlayer: React.FC<Exercise3DPlayerProps> = ({
 
   return (
     <div className="space-y-3">
-      {/* Atlas Photorealistic 3D Studio Stage (#ECEEF2) */}
+      {/* Atlas Photorealistic 3D Studio Stage (Unified Pure White #FFFFFF) */}
       <div
         ref={stageRef}
-        className="relative w-full h-[290px] sm:h-[340px] rounded-2xl flex items-center justify-center bg-[#ECEEF2] border border-zinc-200/80 dark:border-white/10 overflow-hidden shadow-xs dark:shadow-none"
+        className="relative w-full max-w-[380px] aspect-square mx-auto rounded-2xl flex items-center justify-center bg-white border border-zinc-200/80 dark:border-white/10 overflow-hidden shadow-xs dark:shadow-none"
       >
         {spec.studioFrames ? (
           <>
@@ -72,13 +72,13 @@ export const Exercise3DPlayer: React.FC<Exercise3DPlayerProps> = ({
                   src={spec.studioFrames.start}
                   alt={`${exerciseName} – Ausgangsposition`}
                   referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-contain"
+                  className="absolute inset-0 w-full h-full object-cover"
                 />
                 <img
                   src={spec.studioFrames.peak}
                   alt={`${exerciseName} – Endposition`}
                   referrerPolicy="no-referrer"
-                  className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-600 ease-in-out ${
+                  className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-600 ease-in-out ${
                     phase === 'peak' ? 'opacity-100' : 'opacity-0'
                   }`}
                 />
@@ -102,13 +102,13 @@ export const Exercise3DPlayer: React.FC<Exercise3DPlayerProps> = ({
                 src={spec.studioFrames.peak}
                 alt={`${exerciseName} – Studio-Visualisierung`}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-contain"
+                className="w-full h-full object-cover"
               />
             )}
           </>
         ) : (
           /* Clean Studio Anatomy Blueprint Card for exercises queued for 3D rendering */
-          <div className="w-full h-full flex flex-col justify-between p-6 bg-gradient-to-b from-[#F2F3F6] via-[#ECEEF2] to-[#E2E5EB] text-zinc-900">
+          <div className="w-full h-full flex flex-col justify-between p-6 bg-white text-zinc-900">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
                 Atlas Studio · Anatomie
