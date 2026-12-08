@@ -5,9 +5,9 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({command}) => {
   return {
-    base: '/Workout-App/',
+    base: command === 'serve' ? '/' : process.env.VITE_BASE || '/Workout-App/',
     plugins: [
       react(),
       tailwindcss(),
