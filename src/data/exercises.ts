@@ -638,6 +638,226 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
       'Ellbogen wandern bei jeder Wiederholung vor und zurück',
       'Schultern nach vorne kippen und Körpergewicht einsetzen'
     ]
+  },
+  {
+    id: 'triceps_pushdown_straight_bar',
+    name: 'Triceps Pushdown (Cable - Straight Bar)',
+    bodyPart: 'Arms',
+    category: 'Cable',
+    primaryMuscle: 'Trizeps (Lateraler & Medialer Kopf)',
+    secondaryMuscles: ['Unterarme'],
+    motionType: 'triceps_extension',
+    tempo: '2-1-1-0',
+    defaultRestSeconds: 75,
+    incrementKg: 2.5,
+    isCompound: false,
+    tips: [
+      'Gerade Stange schulterbreit im Obergriff fassen und Oberarme eng an den Rippen verankern.',
+      'Oberkörper minimal nach vorne neigen, Stange kraftvoll bis in die volle Streckung nach unten drücken.',
+      'Nur bis ca. 90 Grad Ellbogenbeugung hochkommen, um konstante Spannung zu halten.'
+    ],
+    mistakes: [
+      'Schultern rollen nach vorne über die Stange',
+      'Schwung aus dem Oberkörper einsetzen'
+    ]
+  },
+  {
+    id: 'skullcrusher_barbell_dumbbell',
+    name: 'Skullcrusher (Barbell & Dumbbell)',
+    bodyPart: 'Arms',
+    category: 'Barbell',
+    primaryMuscle: 'Trizeps (Langer Kopf)',
+    secondaryMuscles: ['Unterarme', 'Anconeus'],
+    motionType: 'triceps_extension',
+    tempo: '3-1-1-0',
+    defaultRestSeconds: 90,
+    incrementKg: 2.5,
+    isCompound: false,
+    tips: [
+      'Oberarme leicht nach hinten geneigt fixieren (ca. 10–15°), damit der lange Trizepskopf unter Dauerzug bleibt.',
+      'Hantel bzw. Stange kontrolliert bis knapp hinter die Stirn absenken.',
+      'Ellbogen bleiben schulterbreit und wandern während der Streckung nicht nach außen.'
+    ],
+    mistakes: [
+      'Zu weites Abspreizen der Ellbogen nach außen',
+      'Reines Senken auf die Stirn mit vertikalen Oberarmen (nimmt Spannung oben weg)'
+    ]
+  },
+  {
+    id: 'shrug_dumbbell',
+    name: 'Shrug (Dumbbell)',
+    bodyPart: 'Shoulders',
+    category: 'Dumbbell',
+    primaryMuscle: 'Oberer Trapez (Trapezius)',
+    secondaryMuscles: ['Unterarme', 'Schulterblatt-Heber'],
+    motionType: 'deadlift',
+    tempo: '2-1-1-1',
+    defaultRestSeconds: 75,
+    incrementKg: 2,
+    isCompound: false,
+    tips: [
+      'Hanteln seitlich neben den Oberschenkeln halten, Brust stolz aufrichten und Nacken neutral lassen.',
+      'Schultern gerade nach oben Richtung Ohren ziehen und am Peak 1 volle Sekunde halten.',
+      'Kontrolliert in den tiefsten Stretch absenken ohne die Schultern nach vorne zu rollen.'
+    ],
+    mistakes: [
+      'Kreisende Bewegung der Schultern (unnötige Belastung der Rotatorenmanschette)',
+      'Beugen der Arme aus dem Bizeps'
+    ]
+  },
+  {
+    id: 'seated_biceps_curls',
+    name: 'Seated Biceps Curls (Dumbbell)',
+    bodyPart: 'Arms',
+    category: 'Dumbbell',
+    primaryMuscle: 'Biceps Brachii',
+    secondaryMuscles: ['Brachialis', 'Unterarme'],
+    motionType: 'curl',
+    tempo: '3-0-1-1',
+    defaultRestSeconds: 90,
+    incrementKg: 1,
+    isCompound: false,
+    tips: [
+      'Aufrecht oder leicht angelehnt (45°–60°) sitzen, um jeglichen Hüftschwung auszuschließen.',
+      'Schultern nach hinten-unten an das Polster ziehen, Oberarme bleiben senkrecht fixiert.',
+      'Beim Hochführen die kleinen Finger leicht nach außen drehen (Supination).'
+    ],
+    mistakes: [
+      'Vorschieben der Ellbogen zu Beginn der Bewegung',
+      'Abkürzen der unteren Dehnungsphase'
+    ]
+  },
+  {
+    id: 'preacher_curls',
+    name: 'Preacher Curls',
+    bodyPart: 'Arms',
+    category: 'Barbell',
+    primaryMuscle: 'Biceps Brachii (Kurzer Kopf) & Brachialis',
+    secondaryMuscles: ['Unterarme'],
+    motionType: 'curl',
+    tempo: '3-1-1-1',
+    defaultRestSeconds: 90,
+    incrementKg: 2.5,
+    isCompound: false,
+    tips: [
+      'Achseln bündig über die Polsterkante legen, Rückseite der Oberarme liegt komplett auf.',
+      'Kontrolliert fast bis zur vollen Streckung absenken – unten nie ruckartig fallen lassen.',
+      'Handgelenke gerade halten und Bizeps im oberen Drittel sauber anspannen.'
+    ],
+    mistakes: [
+      'Schultern heben beim Curlen vom Polster ab',
+      'Durchschlagen der Ellbogen am untersten Punkt'
+    ]
+  },
+  {
+    id: 'reverse_fly',
+    name: 'Reverse Fly',
+    bodyPart: 'Shoulders',
+    category: 'Machine',
+    primaryMuscle: 'Hinterer Delta (Posterior Deltoid)',
+    secondaryMuscles: ['Rhomboiden', 'Mittlerer Trapez'],
+    motionType: 'row',
+    tempo: '2-1-1-1',
+    defaultRestSeconds: 75,
+    incrementKg: 2.5,
+    isCompound: false,
+    tips: [
+      'Brust fest ans Polster drücken oder Oberkörper stabil vorbeugen; Bewegung weit nach außen denken.',
+      'Ellbogen bleiben leicht gebeugt und auf Schulterhöhe – nicht die Schulterblätter verkrampft zusammenpressen.',
+      'Langsam in den vorderen Stretch zurückführen.'
+    ],
+    mistakes: [
+      'Zu viel Gewicht und Ziehen über den Trapez statt den hinteren Delta',
+      'Schwungholendes Zurückreißen mit dem Oberkörper'
+    ]
+  },
+  {
+    id: 'lat_pullover',
+    name: 'Lat Pullover',
+    bodyPart: 'Back',
+    category: 'Cable',
+    primaryMuscle: 'Latissimus Dorsi',
+    secondaryMuscles: ['Teres Major', 'Trizeps (Langer Kopf)', 'Core'],
+    motionType: 'pull_up',
+    tempo: '3-1-1-0',
+    defaultRestSeconds: 90,
+    incrementKg: 2.5,
+    isCompound: false,
+    tips: [
+      'Oberkörper leicht vorbeugen, Bauch anspannen und Arme mit minimaler fester Ellbogenbeugung führen.',
+      'Stange oder Seil in einem weiten Bogen Richtung Oberschenkel ziehen – Ellbogen nach unten/hinten denken.',
+      'Oben einen tiefen Stretch im Latissimus spüren ohne die Schultern hochzuziehen.'
+    ],
+    mistakes: [
+      'Zu starkes Beugen und Strecken der Ellbogen (wird zum Trizepsdrücken)',
+      'Hohlkreuz durch fehlende Rumpfspannung'
+    ]
+  },
+  {
+    id: 'chest_fly_butterfly',
+    name: 'Chest Fly (Butterfly)',
+    bodyPart: 'Chest',
+    category: 'Machine',
+    primaryMuscle: 'Pectoralis Major',
+    secondaryMuscles: ['Vorderer Delta'],
+    motionType: 'incline_press',
+    tempo: '2-1-1-1',
+    defaultRestSeconds: 90,
+    incrementKg: 2.5,
+    isCompound: false,
+    tips: [
+      'Sitz so einstellen, dass die Griffe auf Höhe der mittleren Brust liegen.',
+      'Schulterblätter am Polster verankern, Brust anheben und Ellbogen vor dem Körper zusammenführen.',
+      'Im Stretch öffnen nur so weit, wie die Schultern hinten stabil bleiben.'
+    ],
+    mistakes: [
+      'Schultern rollen am Endpunkt nach vorne ein',
+      'Zu weites Überdehnen hinter der Körperebene'
+    ]
+  },
+  {
+    id: 'incline_bench_press_barbell',
+    name: 'Incline Bench Press (Barbell)',
+    bodyPart: 'Chest',
+    category: 'Barbell',
+    primaryMuscle: 'Obere Brust (Clavicular)',
+    secondaryMuscles: ['Vorderer Delta', 'Trizeps'],
+    motionType: 'incline_press',
+    tempo: '3-1-1-0',
+    defaultRestSeconds: 150,
+    incrementKg: 2.5,
+    isCompound: true,
+    tips: [
+      'Schrägbank auf ca. 30° einstellen, Schulterblätter zusammenziehen und Füße fest verankern.',
+      'Stange kontrolliert zum oberen Brustbein knapp unter dem Schlüsselbein absenken.',
+      'Ellbogen im ca. 45°-Winkel halten und gerade nach oben über die Schultern drücken.'
+    ],
+    mistakes: [
+      'Zu steiler Bankwinkel (45°+), wodurch die vordere Schulter dominiert',
+      'Gesäß hebt beim Drücken von der Bank ab'
+    ]
+  },
+  {
+    id: 'chest_press_machine',
+    name: 'Chest Press',
+    bodyPart: 'Chest',
+    category: 'Machine',
+    primaryMuscle: 'Pectoralis Major',
+    secondaryMuscles: ['Vorderer Delta', 'Trizeps'],
+    motionType: 'bench_press',
+    tempo: '3-1-1-0',
+    defaultRestSeconds: 120,
+    incrementKg: 2.5,
+    isCompound: true,
+    tips: [
+      'Sitzhöhe so wählen, dass die Griffe mittig auf Brusthöhe stehen.',
+      'Schultern tief und hinten am Rückenpolster halten; Ellbogen leicht unter Schulterhöhe führen.',
+      'Kontrolliert in die tiefe Brustdehnung zurückgehen und kraftvoll nach vorne drücken.'
+    ],
+    mistakes: [
+      'Schultern schieben am Ende der Bewegung nach vorne vom Polster weg',
+      'Ellbogen auf 90° Schulterhöhe anheben'
+    ]
   }
 ];
 

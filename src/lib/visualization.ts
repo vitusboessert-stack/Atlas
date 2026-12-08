@@ -1,3 +1,40 @@
+import abWheelStartImg from '../assets/images/poc_ab_wheel_start_1796720984507.jpg';
+import abWheelPeakImg from '../assets/images/poc_ab_wheel_peak_1796720985370.jpg';
+import benchPressStartImg from '../assets/images/poc_bench_press_start_1796720986026.jpg';
+import benchPressPeakImg from '../assets/images/poc_bench_press_peak_1796720987066.jpg';
+import backExtensionStartImg from '../assets/images/poc_back_extension_start_1796720986782.jpg';
+import backExtensionPeakImg from '../assets/images/poc_back_extension_peak_1796720986598.jpg';
+import squatStartImg from '../assets/images/studio_squat_start_1796721963323.jpg';
+import squatPeakImg from '../assets/images/studio_squat_peak_1796721962432.jpg';
+import deadliftStartImg from '../assets/images/studio_deadlift_start_1796721962780.jpg';
+import deadliftPeakImg from '../assets/images/studio_deadlift_peak_1796721964598.jpg';
+import latPulldownStartImg from '../assets/images/studio_lat_pulldown_start_1796721962670.jpg';
+import latPulldownPeakImg from '../assets/images/studio_lat_pulldown_peak_1796721962574.jpg';
+import overheadPressImg from '../assets/images/studio_overhead_press_1796722425392.jpg';
+import bicepCurlImg from '../assets/images/studio_bicep_curl_1796722427957.jpg';
+import tricepsPushdownImg from '../assets/images/studio_triceps_pushdown_1796722428796.jpg';
+import seatedRowImg from '../assets/images/studio_seated_row_1796722429536.jpg';
+import legExtensionImg from '../assets/images/studio_leg_extension_1796722429132.jpg';
+import chestFlyImg from '../assets/images/studio_chest_fly_1796722431245.jpg';
+import inclinePressImg from '../assets/images/studio_incline_press_1796722682523.jpg';
+import lateralRaiseImg from '../assets/images/studio_lateral_raise_1796722682175.jpg';
+import pullUpImg from '../assets/images/studio_pull_up_1796722687510.jpg';
+import dbRowImg from '../assets/images/studio_db_row_1796722684091.jpg';
+import hipThrustImg from '../assets/images/studio_hip_thrust_1796722684120.jpg';
+import legCurlImg from '../assets/images/studio_leg_curl_1796722687143.jpg';
+import legPressImg from '../assets/images/studio_leg_press_1796722952733.jpg';
+import dipsImg from '../assets/images/studio_dips_1796722953856.jpg';
+import preacherCurlImg from '../assets/images/studio_preacher_curl_1796722954386.jpg';
+import skullcrusherImg from '../assets/images/studio_skullcrusher_1796722956157.jpg';
+import bulgarianSplitSquatImg from '../assets/images/studio_bulgarian_split_squat_1796722956714.jpg';
+import facePullImg from '../assets/images/studio_face_pull_1796722956477.jpg';
+import flatLegRaiseImg from '../assets/images/studio_flat_leg_raise_1796723060339.jpg';
+import calfRaiseImg from '../assets/images/studio_calf_raise_1796723061004.jpg';
+import shrugImg from '../assets/images/studio_shrug_1796723062355.jpg';
+import reverseFlyImg from '../assets/images/studio_reverse_fly_1796723061431.jpg';
+import latPulloverImg from '../assets/images/studio_lat_pullover_1796723061968.jpg';
+import cableFlyImg from '../assets/images/studio_cable_fly_1796723064354.jpg';
+
 export type MuscleGroupKey =
   | 'upperChest'
   | 'midChest'
@@ -39,304 +76,175 @@ export const MUSCLE_LABELS: Record<MuscleGroupKey, string> = {
   calves: 'Waden',
 };
 
-const MUSCLE_DIAGRAM_FILE: Record<MuscleGroupKey, string> = {
-  upperChest: 'pectoralis-major.webp',
-  midChest: 'pectoralis-major.webp',
-  frontDelts: 'anterior-deltoid.webp',
-  sideDelts: 'lateral-deltoid.webp',
-  rearDelts: 'posterior-deltoid.webp',
-  traps: 'trapezius.webp',
-  lats: 'latissimus-dorsi.webp',
-  rhomboids: 'rhomboids.webp',
-  lowerBack: 'erector-spinae.webp',
-  abs: 'rectus-abdominis.webp',
-  obliques: 'obliques.webp',
-  biceps: 'biceps-brachii.webp',
-  triceps: 'triceps-brachii.webp',
-  forearms: 'forearm-flexors.webp',
-  glutes: 'gluteus-maximus.webp',
-  quads: 'quadriceps.webp',
-  hamstrings: 'hamstrings.webp',
-  calves: 'gastrocnemius.webp',
+export const MUSCLE_REGION_LABELS: Record<MuscleGroupKey, string> = {
+  upperChest: 'Pectoralis Clavicularis',
+  midChest: 'Pectoralis Major',
+  frontDelts: 'Deltoideus Anterior',
+  sideDelts: 'Deltoideus Lateralis',
+  rearDelts: 'Deltoideus Posterior',
+  traps: 'Trapezius',
+  lats: 'Latissimus Dorsi',
+  rhomboids: 'Rhomboidei',
+  lowerBack: 'Erector Spinae',
+  abs: 'Rectus Abdominis',
+  obliques: 'Obliquus Externus',
+  biceps: 'Biceps Brachii',
+  triceps: 'Triceps Brachii',
+  forearms: 'Unterarmbeuger',
+  glutes: 'Gluteus Maximus',
+  quads: 'Quadriceps Femoris',
+  hamstrings: 'Ischiocrurale Muskulatur',
+  calves: 'Gastrocnemius & Soleus',
 };
+
+export interface MuscleBreakdownEntry {
+  key: string;
+  label: string;
+  anatomicalName: string;
+  role: 'primary' | 'secondary';
+}
+
+export interface StudioFramePair {
+  start: string;
+  peak: string;
+  animated: boolean;
+}
 
 export interface ExerciseVisualAssetSpec {
   exerciseId: string;
-  repdbSlug: string;
-  isProofOfConcept: boolean;
-  thumbnailWebpUrl: string;
-  repdbStartUrl: string;
-  repdbPeakUrl: string;
-  muscleDiagramUrl: string;
-  exerciseGlbUrl: string;
-  sharedRigGlbUrl: string;
-  animationClipName: string;
-  videoMp4Url: string;
+  hasStudioRender: boolean;
+  thumbnailUrl: string | null;
+  studioFrames: StudioFramePair | null;
   primaryMuscles: MuscleGroupKey[];
   secondaryMuscles: MuscleGroupKey[];
-  cameraPreset: 'iso' | 'side' | 'front' | 'back';
 }
 
-export const POC_EXERCISE_IDS = new Set([
-  'bench_press_barbell',
-  'back_extension',
-  'arnold_press_dumbbell',
-]);
+const STUDIO_IMAGE_MAP: Record<string, StudioFramePair> = {
+  ab_wheel: { start: abWheelStartImg, peak: abWheelPeakImg, animated: true },
+  bench_press_barbell: { start: benchPressStartImg, peak: benchPressPeakImg, animated: true },
+  back_extension: { start: backExtensionStartImg, peak: backExtensionPeakImg, animated: true },
+  squat_barbell: { start: squatStartImg, peak: squatPeakImg, animated: true },
+  deadlift_barbell: { start: deadliftStartImg, peak: deadliftPeakImg, animated: true },
+  lat_pulldown_cable: { start: latPulldownStartImg, peak: latPulldownPeakImg, animated: true },
+  overhead_press_barbell: { start: overheadPressImg, peak: overheadPressImg, animated: false },
+  strict_military_press_barbell: { start: overheadPressImg, peak: overheadPressImg, animated: false },
+  bicep_curl_dumbbell: { start: bicepCurlImg, peak: bicepCurlImg, animated: false },
+  seated_biceps_curls: { start: bicepCurlImg, peak: bicepCurlImg, animated: false },
+  triceps_pushdown_straight_bar: { start: tricepsPushdownImg, peak: tricepsPushdownImg, animated: false },
+  triceps_extension_cable: { start: tricepsPushdownImg, peak: tricepsPushdownImg, animated: false },
+  seated_row_machine: { start: seatedRowImg, peak: seatedRowImg, animated: false },
+  leg_extension_machine: { start: legExtensionImg, peak: legExtensionImg, animated: false },
+  chest_fly_butterfly: { start: chestFlyImg, peak: chestFlyImg, animated: false },
+  cable_fly: { start: cableFlyImg, peak: cableFlyImg, animated: false },
+  incline_dumbbell_press: { start: inclinePressImg, peak: inclinePressImg, animated: false },
+  incline_bench_press_barbell: { start: inclinePressImg, peak: inclinePressImg, animated: false },
+  incline_chest_press_machine: { start: inclinePressImg, peak: inclinePressImg, animated: false },
+  chest_press_machine: { start: benchPressPeakImg, peak: benchPressPeakImg, animated: false },
+  seated_lateral_raises: { start: lateralRaiseImg, peak: lateralRaiseImg, animated: false },
+  pull_up: { start: pullUpImg, peak: pullUpImg, animated: false },
+  bent_over_row_dumbbell: { start: dbRowImg, peak: dbRowImg, animated: false },
+  hip_thrust_barbell: { start: hipThrustImg, peak: hipThrustImg, animated: false },
+  leg_curl_machine: { start: legCurlImg, peak: legCurlImg, animated: false },
+  romanian_deadlift_barbell: { start: deadliftStartImg, peak: deadliftStartImg, animated: false },
+  arnold_press_dumbbell: { start: overheadPressImg, peak: overheadPressImg, animated: false },
+  hammer_curl_dumbbell: { start: bicepCurlImg, peak: bicepCurlImg, animated: false },
+  leg_press_machine: { start: legPressImg, peak: legPressImg, animated: false },
+  dip_bodyweight: { start: dipsImg, peak: dipsImg, animated: false },
+  preacher_curls: { start: preacherCurlImg, peak: preacherCurlImg, animated: false },
+  skullcrusher_barbell_dumbbell: { start: skullcrusherImg, peak: skullcrusherImg, animated: false },
+  bulgarian_split_squat: { start: bulgarianSplitSquatImg, peak: bulgarianSplitSquatImg, animated: false },
+  face_pull_cable: { start: facePullImg, peak: facePullImg, animated: false },
+  flat_leg_raise: { start: flatLegRaiseImg, peak: flatLegRaiseImg, animated: false },
+  standing_calf_raise_dumbbell: { start: calfRaiseImg, peak: calfRaiseImg, animated: false },
+  shrug_dumbbell: { start: shrugImg, peak: shrugImg, animated: false },
+  reverse_fly: { start: reverseFlyImg, peak: reverseFlyImg, animated: false },
+  lat_pullover: { start: latPulloverImg, peak: latPulloverImg, animated: false },
+};
 
 const EXERCISE_CONFIG: Record<
   string,
   {
-    repdbSlug: string;
     primary: MuscleGroupKey[];
     secondary: MuscleGroupKey[];
-    cam: 'iso' | 'side' | 'front' | 'back';
   }
 > = {
-  ab_wheel: {
-    repdbSlug: 'ab-wheel-rollout',
-    primary: ['abs'],
-    secondary: ['lats', 'frontDelts'],
-    cam: 'side',
-  },
-  arnold_press_dumbbell: {
-    repdbSlug: 'arnold-press',
-    primary: ['frontDelts', 'sideDelts'],
-    secondary: ['triceps', 'traps'],
-    cam: 'iso',
-  },
-  back_extension: {
-    repdbSlug: 'back-extension',
-    primary: ['lowerBack', 'glutes'],
-    secondary: ['hamstrings'],
-    cam: 'iso',
-  },
-  bench_press_barbell: {
-    repdbSlug: 'bench-press',
-    primary: ['midChest', 'upperChest'],
-    secondary: ['frontDelts', 'triceps'],
-    cam: 'iso',
-  },
-  bent_over_row_dumbbell: {
-    repdbSlug: 'single-arm-db-row',
-    primary: ['lats', 'rhomboids'],
-    secondary: ['rearDelts', 'biceps'],
-    cam: 'iso',
-  },
-  bicep_curl_dumbbell: {
-    repdbSlug: 'bicep-curl',
-    primary: ['biceps'],
-    secondary: ['forearms'],
-    cam: 'iso',
-  },
-  bulgarian_split_squat: {
-    repdbSlug: 'bulgarian-split-squat',
-    primary: ['quads', 'glutes'],
-    secondary: ['hamstrings'],
-    cam: 'side',
-  },
-  cable_fly: {
-    repdbSlug: 'cable-fly',
-    primary: ['midChest'],
-    secondary: ['frontDelts'],
-    cam: 'iso',
-  },
-  deadlift_barbell: {
-    repdbSlug: 'deadlift',
-    primary: ['glutes', 'hamstrings'],
-    secondary: ['lowerBack', 'traps', 'forearms'],
-    cam: 'iso',
-  },
-  dip_bodyweight: {
-    repdbSlug: 'dips',
-    primary: ['midChest', 'triceps'],
-    secondary: ['frontDelts'],
-    cam: 'iso',
-  },
-  face_pull_cable: {
-    repdbSlug: 'face-pull',
-    primary: ['rearDelts'],
-    secondary: ['traps', 'rhomboids'],
-    cam: 'iso',
-  },
-  flat_leg_raise: {
-    repdbSlug: 'lying-leg-raise',
-    primary: ['abs'],
-    secondary: ['obliques'],
-    cam: 'side',
-  },
-  hammer_curl_dumbbell: {
-    repdbSlug: 'hammer-curl',
-    primary: ['biceps', 'forearms'],
-    secondary: [],
-    cam: 'iso',
-  },
-  hip_thrust_barbell: {
-    repdbSlug: 'hip-thrust',
-    primary: ['glutes'],
-    secondary: ['hamstrings'],
-    cam: 'side',
-  },
-  incline_chest_press_machine: {
-    repdbSlug: 'chest-press-machine',
-    primary: ['upperChest'],
-    secondary: ['frontDelts', 'triceps'],
-    cam: 'iso',
-  },
-  incline_dumbbell_press: {
-    repdbSlug: 'incline-db-press',
-    primary: ['upperChest'],
-    secondary: ['frontDelts', 'triceps'],
-    cam: 'iso',
-  },
-  lat_pulldown_cable: {
-    repdbSlug: 'lat-pulldown',
-    primary: ['lats'],
-    secondary: ['biceps', 'rhomboids'],
-    cam: 'back',
-  },
-  leg_curl_machine: {
-    repdbSlug: 'seated-leg-curl',
-    primary: ['hamstrings'],
-    secondary: ['calves'],
-    cam: 'side',
-  },
-  leg_extension_machine: {
-    repdbSlug: 'leg-extension',
-    primary: ['quads'],
-    secondary: [],
-    cam: 'side',
-  },
-  leg_press_machine: {
-    repdbSlug: 'leg-press',
-    primary: ['quads', 'glutes'],
-    secondary: ['hamstrings'],
-    cam: 'side',
-  },
-  overhead_press_barbell: {
-    repdbSlug: 'seated-barbell-overhead-press',
-    primary: ['frontDelts', 'sideDelts'],
-    secondary: ['triceps', 'traps'],
-    cam: 'iso',
-  },
-  pull_up: {
-    repdbSlug: 'pull-up',
-    primary: ['lats'],
-    secondary: ['biceps', 'rhomboids'],
-    cam: 'back',
-  },
-  romanian_deadlift_barbell: {
-    repdbSlug: 'romanian-deadlift',
-    primary: ['hamstrings', 'glutes'],
-    secondary: ['lowerBack', 'forearms'],
-    cam: 'side',
-  },
-  seated_lateral_raises: {
-    repdbSlug: 'seated-dumbbell-lateral-raise',
-    primary: ['sideDelts'],
-    secondary: ['traps'],
-    cam: 'front',
-  },
-  seated_row_machine: {
-    repdbSlug: 'chest-supported-machine-row',
-    primary: ['lats', 'rhomboids'],
-    secondary: ['rearDelts', 'biceps'],
-    cam: 'iso',
-  },
-  squat_barbell: {
-    repdbSlug: 'squat',
-    primary: ['quads', 'glutes'],
-    secondary: ['lowerBack', 'abs'],
-    cam: 'iso',
-  },
-  standing_calf_raise_dumbbell: {
-    repdbSlug: 'dumbbell-calf-raise',
-    primary: ['calves'],
-    secondary: [],
-    cam: 'side',
-  },
-  strict_military_press_barbell: {
-    repdbSlug: 'push-press',
-    primary: ['frontDelts'],
-    secondary: ['sideDelts', 'triceps'],
-    cam: 'iso',
-  },
-  triceps_extension_cable: {
-    repdbSlug: 'tricep-pushdown',
-    primary: ['triceps'],
-    secondary: ['forearms'],
-    cam: 'side',
-  },
+  ab_wheel: { primary: ['abs'], secondary: ['lats', 'frontDelts'] },
+  arnold_press_dumbbell: { primary: ['frontDelts', 'sideDelts'], secondary: ['triceps', 'traps'] },
+  back_extension: { primary: ['lowerBack', 'glutes'], secondary: ['hamstrings'] },
+  bench_press_barbell: { primary: ['midChest', 'upperChest'], secondary: ['frontDelts', 'triceps'] },
+  bent_over_row_dumbbell: { primary: ['lats', 'rhomboids'], secondary: ['rearDelts', 'biceps'] },
+  bicep_curl_dumbbell: { primary: ['biceps'], secondary: ['forearms'] },
+  bulgarian_split_squat: { primary: ['quads', 'glutes'], secondary: ['hamstrings'] },
+  cable_fly: { primary: ['midChest'], secondary: ['frontDelts'] },
+  deadlift_barbell: { primary: ['glutes', 'hamstrings'], secondary: ['lowerBack', 'traps', 'forearms'] },
+  dip_bodyweight: { primary: ['midChest', 'triceps'], secondary: ['frontDelts'] },
+  face_pull_cable: { primary: ['rearDelts'], secondary: ['traps', 'rhomboids'] },
+  flat_leg_raise: { primary: ['abs'], secondary: ['obliques'] },
+  hammer_curl_dumbbell: { primary: ['biceps', 'forearms'], secondary: [] },
+  hip_thrust_barbell: { primary: ['glutes'], secondary: ['hamstrings'] },
+  incline_chest_press_machine: { primary: ['upperChest'], secondary: ['frontDelts', 'triceps'] },
+  incline_dumbbell_press: { primary: ['upperChest'], secondary: ['frontDelts', 'triceps'] },
+  lat_pulldown_cable: { primary: ['lats'], secondary: ['biceps', 'rhomboids'] },
+  leg_curl_machine: { primary: ['hamstrings'], secondary: ['calves'] },
+  leg_extension_machine: { primary: ['quads'], secondary: [] },
+  leg_press_machine: { primary: ['quads', 'glutes'], secondary: ['hamstrings'] },
+  overhead_press_barbell: { primary: ['frontDelts', 'sideDelts'], secondary: ['triceps', 'traps'] },
+  pull_up: { primary: ['lats'], secondary: ['biceps', 'rhomboids'] },
+  romanian_deadlift_barbell: { primary: ['hamstrings', 'glutes'], secondary: ['lowerBack', 'forearms'] },
+  seated_lateral_raises: { primary: ['sideDelts'], secondary: ['traps'] },
+  seated_row_machine: { primary: ['lats', 'rhomboids'], secondary: ['rearDelts', 'biceps'] },
+  squat_barbell: { primary: ['quads', 'glutes'], secondary: ['lowerBack', 'abs'] },
+  standing_calf_raise_dumbbell: { primary: ['calves'], secondary: [] },
+  strict_military_press_barbell: { primary: ['frontDelts'], secondary: ['sideDelts', 'triceps'] },
+  triceps_extension_cable: { primary: ['triceps'], secondary: ['forearms'] },
+  triceps_pushdown_straight_bar: { primary: ['triceps'], secondary: ['forearms'] },
+  skullcrusher_barbell_dumbbell: { primary: ['triceps'], secondary: ['forearms'] },
+  shrug_dumbbell: { primary: ['traps'], secondary: ['forearms'] },
+  seated_biceps_curls: { primary: ['biceps'], secondary: ['forearms'] },
+  preacher_curls: { primary: ['biceps'], secondary: ['forearms'] },
+  reverse_fly: { primary: ['rearDelts'], secondary: ['rhomboids', 'traps'] },
+  lat_pullover: { primary: ['lats'], secondary: ['triceps', 'abs'] },
+  chest_fly_butterfly: { primary: ['midChest', 'upperChest'], secondary: ['frontDelts'] },
+  incline_bench_press_barbell: { primary: ['upperChest'], secondary: ['frontDelts', 'triceps'] },
+  chest_press_machine: { primary: ['midChest', 'upperChest'], secondary: ['frontDelts', 'triceps'] },
 };
+
+export function getMuscleDiagramsForSpec(spec: {
+  primaryMuscles: MuscleGroupKey[];
+  secondaryMuscles: MuscleGroupKey[];
+}): MuscleBreakdownEntry[] {
+  const seen = new Set<MuscleGroupKey>();
+  const entries: MuscleBreakdownEntry[] = [];
+
+  const add = (muscle: MuscleGroupKey, role: 'primary' | 'secondary') => {
+    if (seen.has(muscle)) return;
+    seen.add(muscle);
+    entries.push({
+      key: `${role}_${muscle}`,
+      label: MUSCLE_LABELS[muscle],
+      anatomicalName: MUSCLE_REGION_LABELS[muscle],
+      role,
+    });
+  };
+
+  spec.primaryMuscles.forEach((m) => add(m, 'primary'));
+  spec.secondaryMuscles.forEach((m) => add(m, 'secondary'));
+  return entries;
+}
 
 export function getExerciseVisualSpec(exerciseId: string): ExerciseVisualAssetSpec {
   const entry = EXERCISE_CONFIG[exerciseId] ?? {
-    repdbSlug: 'bench-press',
     primary: ['midChest'] as MuscleGroupKey[],
     secondary: [],
-    cam: 'iso' as const,
   };
-  const primaryMuscleKey = entry.primary[0] ?? 'midChest';
+  const studioFrames = STUDIO_IMAGE_MAP[exerciseId] ?? null;
+
   return {
     exerciseId,
-    repdbSlug: entry.repdbSlug,
-    isProofOfConcept: POC_EXERCISE_IDS.has(exerciseId),
-    thumbnailWebpUrl: `/assets/repdb/mono/${entry.repdbSlug}-peak.webp`,
-    repdbStartUrl: `/assets/repdb/mono/${entry.repdbSlug}-start.webp`,
-    repdbPeakUrl: `/assets/repdb/mono/${entry.repdbSlug}-peak.webp`,
-    muscleDiagramUrl: `/assets/repdb/muscles/${MUSCLE_DIAGRAM_FILE[primaryMuscleKey]}`,
-    exerciseGlbUrl: `/assets/models/exercises/${exerciseId}.glb`,
-    sharedRigGlbUrl: '/assets/models/atlas_anatomy.glb',
-    animationClipName: exerciseId,
-    videoMp4Url: `/assets/exercises/videos/${exerciseId}.mp4`,
+    hasStudioRender: Boolean(studioFrames),
+    thumbnailUrl: studioFrames ? studioFrames.peak : null,
+    studioFrames,
     primaryMuscles: entry.primary,
     secondaryMuscles: entry.secondary,
-    cameraPreset: entry.cam,
-  };
-}
-
-export type ResolvedVisualSource =
-  | { kind: 'glb'; url: string; clipName?: string }
-  | { kind: 'video'; url: string }
-  | { kind: 'repdb'; startUrl: string; peakUrl: string; muscleUrl: string };
-
-async function urlExistsWithBinaryContent(url: string, expectedTypePrefixes: string[]): Promise<boolean> {
-  try {
-    const res = await fetch(url, { method: 'HEAD' });
-    if (!res.ok) return false;
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
-    if (ct.includes('text/html') || ct.includes('application/xhtml')) return false;
-    if (expectedTypePrefixes.length === 0) return true;
-    return expectedTypePrefixes.some((p) => ct.includes(p)) || ct === '' || ct === 'application/octet-stream';
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Resolves the highest-fidelity visualization source:
- * 1) Rigged GLB 3D model if provided
- * 2) Pre-rendered MP4/WebM exercise video if provided
- * 3) Bundled RepDB Start/Peak WebP renders + anatomical muscle map
- */
-export async function resolveExerciseVisualSource(
-  spec: ExerciseVisualAssetSpec,
-): Promise<ResolvedVisualSource> {
-  if (await urlExistsWithBinaryContent(spec.exerciseGlbUrl, ['model/gltf-binary', 'model/gltf', 'octet-stream'])) {
-    return { kind: 'glb', url: spec.exerciseGlbUrl, clipName: spec.animationClipName };
-  }
-
-  if (await urlExistsWithBinaryContent(spec.sharedRigGlbUrl, ['model/gltf-binary', 'model/gltf', 'octet-stream'])) {
-    return { kind: 'glb', url: spec.sharedRigGlbUrl, clipName: spec.animationClipName };
-  }
-
-  if (await urlExistsWithBinaryContent(spec.videoMp4Url, ['video/mp4', 'video/webm'])) {
-    return { kind: 'video', url: spec.videoMp4Url };
-  }
-
-  return {
-    kind: 'repdb',
-    startUrl: spec.repdbStartUrl,
-    peakUrl: spec.repdbPeakUrl,
-    muscleUrl: spec.muscleDiagramUrl,
   };
 }

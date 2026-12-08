@@ -69,6 +69,14 @@ export interface BodyMeasurement {
   createdAt?: unknown;
 }
 
+export interface TemplateSetSpec {
+  id: string;
+  weightKg: number;
+  reps: number;
+  isWarmup?: boolean;
+  restSeconds?: number | null;
+}
+
 export interface TemplateExercise {
   exerciseId: string;
   exerciseName: string;
@@ -76,6 +84,7 @@ export interface TemplateExercise {
   targetRepsMin: number;
   targetRepsMax: number;
   restSeconds: number;
+  sets?: TemplateSetSpec[];
 }
 
 export interface WorkoutTemplate {
@@ -95,6 +104,7 @@ export interface LoggedSet {
   reps: number;
   completed: boolean;
   isWarmup?: boolean;
+  restSeconds?: number | null;
 }
 
 export interface LoggedExercise {

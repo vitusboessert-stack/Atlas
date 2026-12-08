@@ -3,13 +3,15 @@ import {
   Calendar,
   Check,
   Clock,
-  PlayCircle,
+  Link2,
+  MoreHorizontal,
   Plus,
   Timer,
   Trash2,
   TrendingUp,
 } from 'lucide-react';
 import { AddExercisesSheet } from './AddExercisesSheet';
+import { SwipeableRow } from './SwipeableRow';
 import type {
   ActiveWorkoutDraft,
   CustomExercise,
@@ -46,6 +48,8 @@ interface ActiveWorkoutSheetProps {
   ) => Promise<void>;
 }
 
+const REST_PRESETS = [30, 60, 90, 120, 150, 180, 240, 300];
+
 export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
   draft,
   exercises,
@@ -68,8 +72,12 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [saving, setSaving] = useState(false);
   const [expandedOverloadId, setExpandedOverloadId] = useState<string | null>(null);
+  const [openExerciseMenuIdx, setOpenExerciseMenuIdx] = useState<number | null>(null);
+  const [editingRestTarget, setEditingRestTarget] = useState<{
+    exIdx: number;
+    setIdx: number;
+  } | null>(null);
 
-  // Elapsed workout timer
   useEffect(() => {
     const id = setInterval(() => {
       setElapsedSec(
@@ -79,7 +87,6 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
     return () => clearInterval(id);
   }, [draft.startedAt]);
 
-  // Rest countdown timer
   useEffect(() => {
     if (restRemaining === null) return;
     if (restRemaining <= 0) {
@@ -87,13 +94,14 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
       return;
     }
     const id = setTimeout(() => setRestRemaining((r) => (r !== null ? r - 1 : null)), 1000);
-    return () => clearTimeout(id);
+    return () => clearInterval(id);
   }, [restRemaining]);
 
   const handleAddExercises = (chosen: ExerciseDefinition[]) => {
     const newItems: LoggedExercise[] = chosen.map((def, exOffset) => {
       const prevSets = getPreviousSetsForExercise(def.id, workouts);
       const overload = calculateProgressiveOverload(def.id, workouts, goal, def);
+      const defaultRest = def.defaultRestSeconds || 120;
 
       const initialSets: LoggedSet[] =
         prevSets.length > 0
@@ -103,6 +111,7 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
               reps: overload?.isOverloadExpected && i === 0 ? overload.targetReps : ps.reps,
               completed: false,
               isWarmup: ps.isWarmup,
+              restSeconds: defaultRest,
             }))
           : [
               {
@@ -110,13 +119,14 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
                 weightKg: 0,
                 reps: 10,
                 completed: false,
+                restSeconds: defaultRest,
               },
             ];
 
       return {
         exerciseId: def.id,
         exerciseName: def.name,
-        restSeconds: def.defaultRestSeconds,
+        restSeconds: defaultRest,
         sets: initialSets,
       };
     });
@@ -132,7 +142,7 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
     exIdx: number,
     setIdx: number,
     patch: Partial<LoggedSet>,
-    restSec: number,
+    restSec: number | null,
   ) => {
     const nextExercises = draft.exercises.map((ex, ei) => {
       if (ei !== exIdx) return ex;
@@ -140,8 +150,8 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
       return { ...ex, sets: nextSets };
     });
 
-    if (patch.completed === true) {
-      setRestRemaining(restSec || 120);
+    if (patch.completed === true && restSec !== null && restSec > 0) {
+      setRestRemaining(restSec);
     }
 
     onUpdateDraft({ ...draft, exercises: nextExercises });
@@ -156,6 +166,7 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
         weightKg: last ? last.weightKg : 0,
         reps: last ? last.reps : 10,
         completed: false,
+        restSeconds: ex.restSeconds || 120,
       };
       return { ...ex, sets: [...ex.sets, added] };
     });
@@ -168,6 +179,48 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
       return { ...ex, sets: ex.sets.filter((_, si) => si !== setIdx) };
     });
     onUpdateDraft({ ...draft, exercises: nextExercises });
+    if (editingRestTarget?.exIdx === exIdx) {
+      setEditingRestTarget(null);
+    }
+  };
+
+  const handleDeleteRestPause = (exIdx: number, setIdx: number) => {
+    const ex = draft.exercises[exIdx];
+    if (!ex) return;
+    handleUpdateSet(exIdx, setIdx, { restSeconds: null }, null);
+    if (editingRestTarget?.exIdx === exIdx && editingRestTarget?.setIdx === setIdx) {
+      setEditingRestTarget(null);
+    }
+  };
+
+  const handleSetExerciseDefaultRest = (exIdx: number, seconds: number) => {
+    onUpdateDraft({
+      ...draft,
+      exercises: draft.exercises.map((ex, ei) => {
+        if (ei !== exIdx) return ex;
+        return {
+          ...ex,
+          restSeconds: seconds,
+          sets: ex.sets.map((s) =>
+            s.restSeconds === null ? s : { ...s, restSeconds: seconds },
+          ),
+        };
+      }),
+    });
+  };
+
+  const handleRestoreExerciseRests = (exIdx: number) => {
+    onUpdateDraft({
+      ...draft,
+      exercises: draft.exercises.map((ex, ei) => {
+        if (ei !== exIdx) return ex;
+        const rest = ex.restSeconds || 120;
+        return {
+          ...ex,
+          sets: ex.sets.map((s) => ({ ...s, restSeconds: rest })),
+        };
+      }),
+    });
   };
 
   const handleRemoveExercise = (exIdx: number) => {
@@ -175,6 +228,7 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
       ...draft,
       exercises: draft.exercises.filter((_, ei) => ei !== exIdx),
     });
+    setOpenExerciseMenuIdx(null);
   };
 
   const handleApplyOverload = (exIdx: number, targetWeightKg: number, targetReps: number) => {
@@ -203,51 +257,55 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-40 bg-black flex flex-col">
-      {/* Top Bar matching Screenshot 4 + 1-Click KG/LBS Toggle */}
-      <header className="sticky top-0 z-20 bg-black/95 backdrop-blur-md border-b border-white/10 px-4 py-3">
+    <div className="fixed inset-0 z-40 bg-[#F6F6F3] dark:bg-black flex flex-col animate-atlas-sheet">
+      {/* Native iOS Translucent Top Bar */}
+      <header className="sticky top-0 z-30 bg-white/88 dark:bg-black/90 backdrop-blur-xl border-b border-zinc-200/80 dark:border-white/10 px-4 py-3">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onMinimize}
-              className="min-h-[42px] px-3.5 rounded-xl bg-[#1C1C21] text-sm font-bold text-zinc-200 hover:text-white"
+              className="min-h-[40px] px-3.5 rounded-xl bg-zinc-200/75 dark:bg-[#1C1C21] text-sm font-bold text-zinc-900 dark:text-zinc-200 hover:opacity-80"
             >
               Minimieren
             </button>
             <button
               type="button"
               onClick={() => setRestRemaining((r) => (r === null ? 120 : null))}
-              className={`min-h-[42px] px-3.5 rounded-xl border text-sm font-mono-num font-extrabold flex items-center gap-2 transition-colors ${
+              className={`min-h-[40px] px-3.5 rounded-xl border text-sm font-mono-num font-extrabold flex items-center gap-2 transition-colors ${
                 restRemaining !== null
-                  ? 'bg-[#0A84FF]/20 border-[#0A84FF] text-[#0A84FF]'
-                  : 'bg-[#1C1C21] border-white/15 text-zinc-200'
+                  ? 'bg-[#007AFF]/15 dark:bg-[#0A84FF]/20 border-[#007AFF] dark:border-[#0A84FF] text-[#007AFF] dark:text-[#0A84FF]'
+                  : 'bg-zinc-200/75 dark:bg-[#1C1C21] border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-200'
               }`}
               title="Pausen-Timer starten/stoppen"
             >
-              <Timer className="w-4.5 h-4.5 stroke-[2.5]" />
+              <Timer className="w-4 h-4 stroke-[2.5]" />
               {restRemaining !== null ? formatDuration(restRemaining) : 'Timer'}
             </button>
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Simple 1-click KG / LBS toggle at the top */}
+            {/* 1-click KG / LBS toggle */}
             <button
               type="button"
               onClick={() => onToggleUnit(unit === 'kg' ? 'lbs' : 'kg')}
-              className="min-h-[42px] px-3.5 rounded-xl bg-[#1C1C21] border border-white/15 text-sm font-extrabold text-white hover:border-[#0A84FF] transition-colors"
+              className="min-h-[40px] px-3.5 rounded-xl bg-zinc-200/75 dark:bg-[#1C1C21] border border-zinc-200 dark:border-white/15 text-sm font-extrabold text-zinc-900 dark:text-white hover:border-[#007AFF] dark:hover:border-[#0A84FF] transition-colors"
               title="Gewichtseinheit umschalten (kg / lbs)"
             >
-              <span className={unit === 'kg' ? 'text-[#0A84FF]' : 'text-zinc-500'}>KG</span>
-              <span className="text-zinc-600 mx-1">/</span>
-              <span className={unit === 'lbs' ? 'text-[#0A84FF]' : 'text-zinc-500'}>LBS</span>
+              <span className={unit === 'kg' ? 'text-[#007AFF] dark:text-[#0A84FF]' : 'text-zinc-400 dark:text-zinc-500'}>
+                KG
+              </span>
+              <span className="text-zinc-400 dark:text-zinc-600 mx-1">/</span>
+              <span className={unit === 'lbs' ? 'text-[#007AFF] dark:text-[#0A84FF]' : 'text-zinc-400 dark:text-zinc-500'}>
+                LBS
+              </span>
             </button>
 
             <button
               type="button"
               disabled={saving}
               onClick={handleFinish}
-              className="min-h-[42px] px-5 rounded-xl bg-[#30D158] hover:bg-[#30D158]/90 text-black font-extrabold text-sm transition-colors disabled:opacity-50"
+              className="min-h-[40px] px-5 rounded-xl bg-[#30D158] hover:opacity-90 text-black font-extrabold text-sm transition-opacity disabled:opacity-50"
             >
               {saving ? 'Speichert…' : 'Finish'}
             </button>
@@ -264,10 +322,10 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
               type="text"
               value={draft.title}
               onChange={(e) => onUpdateDraft({ ...draft, title: e.target.value })}
-              className="w-full bg-transparent font-display text-3xl sm:text-4xl font-extrabold text-white focus:outline-none border-b border-transparent focus:border-white/20 pb-0.5 tracking-tight"
+              className="w-full bg-transparent font-display text-3xl sm:text-4xl font-extrabold text-zinc-900 dark:text-white focus:outline-none border-b border-transparent focus:border-zinc-300 dark:focus:border-white/20 pb-0.5 tracking-tight"
               aria-label="Workout Titel"
             />
-            <div className="flex items-center gap-5 text-sm font-bold text-zinc-300">
+            <div className="flex items-center gap-5 text-sm font-bold text-zinc-500 dark:text-zinc-300">
               <span className="flex items-center gap-1.5">
                 <Calendar className="w-4 h-4 stroke-[2.5] text-zinc-400" />
                 {new Date(draft.startedAt).toLocaleDateString('de-DE', {
@@ -276,8 +334,8 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
                   year: 'numeric',
                 })}
               </span>
-              <span className="flex items-center gap-1.5 font-mono-num text-base font-extrabold text-white">
-                <Clock className="w-4 h-4 stroke-[2.5] text-[#0A84FF]" />
+              <span className="flex items-center gap-1.5 font-mono-num text-base font-extrabold text-zinc-900 dark:text-white">
+                <Clock className="w-4 h-4 stroke-[2.5] text-[#007AFF] dark:text-[#0A84FF]" />
                 {formatDuration(elapsedSec)}
               </span>
             </div>
@@ -285,9 +343,11 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
 
           {/* Exercises List */}
           {draft.exercises.length === 0 ? (
-            <div className="rounded-2xl bg-[#111114] border border-white/10 p-8 text-center space-y-3">
-              <p className="text-sm font-semibold text-white">Noch keine Übungen hinzugefügt</p>
-              <p className="text-xs text-zinc-400">
+            <div className="rounded-2xl bg-white dark:bg-[#111114] border border-zinc-200/80 dark:border-white/10 p-8 text-center space-y-3 shadow-xs dark:shadow-none">
+              <p className="text-sm font-semibold text-zinc-900 dark:text-white">
+                Noch keine Übungen hinzugefügt
+              </p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Füge eine Übung hinzu — Atlas zeigt dir automatisch deinen letzten Satz und deinen
                 Progressive Overload.
               </p>
@@ -298,35 +358,34 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
               const prevSets = getPreviousSetsForExercise(ex.exerciseId, workouts);
               const overload = calculateProgressiveOverload(ex.exerciseId, workouts, goal, def);
               const showOverloadDetail = expandedOverloadId === ex.exerciseId;
+              const defaultRest = ex.restSeconds || 120;
+              const menuOpen = openExerciseMenuIdx === exIdx;
 
               return (
                 <section key={`${ex.exerciseId}_${exIdx}`} className="space-y-3">
-                  {/* Exercise Header + BOLD RED ! Progressive Overload Alert */}
-                  <div className="flex items-start justify-between gap-2">
+                  {/* Exercise Header + Overload Alert */}
+                  <div className="relative flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center gap-2.5 flex-wrap">
                         <button
                           type="button"
                           onClick={() => def && onInspectExercise(def, 'guide')}
-                          className="text-lg sm:text-xl font-extrabold text-[#0A84FF] hover:underline text-left tracking-tight"
+                          className="text-lg sm:text-xl font-extrabold text-[#007AFF] dark:text-[#0A84FF] hover:underline text-left tracking-tight"
                         >
                           {ex.exerciseName}
                         </button>
 
-                        {/* BOLD RED ! PROGRESSIVE OVERLOAD BADGE */}
                         {overload?.isOverloadExpected && (
                           <button
                             type="button"
                             onClick={() =>
                               setExpandedOverloadId(showOverloadDetail ? null : ex.exerciseId)
                             }
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FF3B30]/15 border border-[#FF3B30]/45 hover:bg-[#FF3B30]/25 transition-colors"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FF3B30]/12 dark:bg-[#FF3B30]/15 border border-[#FF3B30]/45 hover:bg-[#FF3B30]/20 transition-colors"
                             title="Progressive Overload erwartet — klicken für Details"
                           >
-                            <span className="text-lg font-black leading-none text-[#FF3B30]">
-                              !
-                            </span>
-                            <span className="text-sm font-extrabold font-mono-num text-white">
+                            <span className="text-lg font-black leading-none text-[#FF3B30]">!</span>
+                            <span className="text-sm font-extrabold font-mono-num text-zinc-900 dark:text-white">
                               {overload.targetWeightKg > 0
                                 ? `${formatWeight(overload.targetWeightKg, unit)} × ${overload.targetReps}`
                                 : `${overload.targetReps} Wdh.`}
@@ -336,7 +395,7 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
                       </div>
 
                       {showOverloadDetail && overload && (
-                        <div className="rounded-xl bg-[#FF3B30]/12 border border-[#FF3B30]/35 px-3 py-2 text-xs text-zinc-200 flex items-center justify-between gap-3">
+                        <div className="rounded-xl bg-[#FF3B30]/10 dark:bg-[#FF3B30]/12 border border-[#FF3B30]/35 px-3 py-2 text-xs text-zinc-800 dark:text-zinc-200 flex items-center justify-between gap-3">
                           <span>{overload.reason}</span>
                           <button
                             type="button"
@@ -357,45 +416,94 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
 
                     <div className="flex items-center gap-1.5 shrink-0">
                       {def && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => onInspectExercise(def, 'guide')}
-                            className="min-h-[34px] px-2.5 rounded-lg bg-[#16161A] border border-white/10 text-xs text-zinc-300 hover:text-white flex items-center gap-1"
-                            title="Form-Video & Tipps"
-                          >
-                            <PlayCircle className="w-3.5 h-3.5 text-[#0A84FF]" />
-                            <span className="hidden sm:inline">Video</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onInspectExercise(def, 'graphs')}
-                            className="min-h-[34px] min-w-[34px] rounded-lg bg-[#16161A] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center"
-                            title="Übungs-Graph"
-                          >
-                            <TrendingUp className="w-3.5 h-3.5" />
-                          </button>
-                        </>
+                        <button
+                          type="button"
+                          onClick={() => onInspectExercise(def, 'guide')}
+                          className="w-9 h-7 rounded-lg bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#0A84FF] hover:bg-[#007AFF]/20 dark:hover:bg-[#0A84FF]/30 flex items-center justify-center transition-colors"
+                          title="3D Guide öffnen"
+                        >
+                          <Link2 className="w-4 h-4" />
+                        </button>
                       )}
                       <button
                         type="button"
-                        onClick={() => handleRemoveExercise(exIdx)}
-                        className="min-h-[34px] min-w-[34px] rounded-lg bg-[#16161A] border border-white/10 text-zinc-500 hover:text-[#FF3B30] flex items-center justify-center"
-                        aria-label={`${ex.exerciseName} entfernen`}
+                        onClick={() => setOpenExerciseMenuIdx(menuOpen ? null : exIdx)}
+                        className="w-9 h-7 rounded-lg bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#0A84FF] hover:bg-[#007AFF]/20 dark:hover:bg-[#0A84FF]/30 flex items-center justify-center transition-colors"
+                        aria-label={`${ex.exerciseName} Optionen`}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <MoreHorizontal className="w-4 h-4" />
                       </button>
                     </div>
+
+                    {menuOpen && (
+                      <div className="absolute right-0 top-9 z-30 w-60 rounded-xl bg-white dark:bg-[#1C1C21] border border-zinc-200 dark:border-white/15 shadow-2xl overflow-hidden py-1 animate-atlas-pop">
+                        {def && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenExerciseMenuIdx(null);
+                              onInspectExercise(def, 'graphs');
+                            }}
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-zinc-900 dark:text-white hover:bg-zinc-100 dark:hover:bg-white/10 flex items-center gap-2"
+                          >
+                            <TrendingUp className="w-3.5 h-3.5 text-[#007AFF] dark:text-[#0A84FF]" />
+                            Übungs-Graph ansehen
+                          </button>
+                        )}
+                        <div className="px-3.5 py-2 border-y border-zinc-200/70 dark:border-white/10">
+                          <p className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+                            Standard-Satzpause
+                          </p>
+                          <div className="flex flex-wrap gap-1">
+                            {[60, 90, 120, 150, 180].map((sec) => (
+                              <button
+                                key={sec}
+                                type="button"
+                                onClick={() => {
+                                  handleSetExerciseDefaultRest(exIdx, sec);
+                                  setOpenExerciseMenuIdx(null);
+                                }}
+                                className={`px-2 py-1 rounded-md text-[11px] font-mono-num font-bold ${
+                                  defaultRest === sec
+                                    ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                                    : 'bg-zinc-100 dark:bg-white/10 text-zinc-700 dark:text-zinc-200'
+                                }`}
+                              >
+                                {formatDuration(sec)}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleRestoreExerciseRests(exIdx);
+                            setOpenExerciseMenuIdx(null);
+                          }}
+                          className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/10"
+                        >
+                          Alle Satzpausen wiederherstellen
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveExercise(exIdx)}
+                          className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#FF3B30] hover:bg-[#FF3B30]/10 flex items-center gap-2"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Übung entfernen
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Set Table Columns + Interactive KG/LBS Switch */}
-                  <div className="grid grid-cols-[46px_1fr_80px_80px_46px] gap-2 items-center text-xs sm:text-sm font-extrabold text-zinc-300 px-1">
+                  <div className="grid grid-cols-[46px_1fr_80px_80px_46px] gap-2 items-center text-xs sm:text-sm font-extrabold text-zinc-500 dark:text-zinc-300 px-1">
                     <span className="text-center">Set</span>
                     <span className="text-center">Previous</span>
                     <button
                       type="button"
                       onClick={() => onToggleUnit(unit === 'kg' ? 'lbs' : 'kg')}
-                      className="py-1 px-2 rounded-lg bg-[#1C1C21] border border-white/15 hover:border-[#0A84FF] hover:bg-[#0A84FF]/15 text-[#0A84FF] text-xs sm:text-sm font-extrabold uppercase tracking-wide transition-colors text-center"
+                      className="py-1 px-2 rounded-lg bg-white dark:bg-[#1C1C21] border border-zinc-200 dark:border-white/15 hover:border-[#007AFF] dark:hover:border-[#0A84FF] text-[#007AFF] dark:text-[#0A84FF] text-xs sm:text-sm font-extrabold uppercase tracking-wide transition-colors text-center"
                       title="Klicken um zwischen KG und LBS zu wechseln"
                     >
                       {unit.toUpperCase()}
@@ -404,124 +512,187 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
                     <span className="text-center">✓</span>
                   </div>
 
-                  {/* Set Rows */}
+                  {/* Set Rows & Swipeable Rest Pause Dividers */}
                   <div className="space-y-1.5">
                     {ex.sets.map((s, setIdx) => {
                       const prev = prevSets[setIdx];
                       const displayW =
                         s.weightKg > 0 ? String(toDisplayWeight(s.weightKg, unit)) : '';
-                      const restLabel = formatDuration(ex.restSeconds || 120);
+                      const restVal = s.restSeconds === undefined ? defaultRest : s.restSeconds;
+                      const isEditingRest =
+                        editingRestTarget?.exIdx === exIdx &&
+                        editingRestTarget?.setIdx === setIdx;
 
                       return (
                         <React.Fragment key={s.id}>
-                          <div
-                            className={`grid grid-cols-[46px_1fr_80px_80px_46px] gap-2 items-center rounded-xl py-1 px-1 transition-colors ${
-                              s.completed ? 'bg-[#30D158]/10' : ''
-                            }`}
+                          <SwipeableRow
+                            onDelete={() => handleRemoveSet(exIdx, setIdx)}
+                            deleteLabel="Delete"
                           >
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleUpdateSet(
-                                  exIdx,
-                                  setIdx,
-                                  { isWarmup: !s.isWarmup },
-                                  ex.restSeconds,
-                                )
-                              }
-                              onDoubleClick={() => handleRemoveSet(exIdx, setIdx)}
-                              className={`min-h-[42px] rounded-xl text-sm font-mono-num font-extrabold flex items-center justify-center ${
-                                s.isWarmup
-                                  ? 'bg-amber-500/20 text-amber-300'
-                                  : 'bg-[#1C1C21] text-white'
-                              }`}
-                              title="Tippen für Aufwärmsatz (W)"
-                            >
-                              {s.isWarmup ? 'W' : setIdx + 1}
-                            </button>
-
-                            <div className="text-center text-sm font-mono-num font-bold text-zinc-300 truncate">
-                              {prev
-                                ? prev.weightKg > 0
-                                  ? `${formatWeightValue(prev.weightKg, unit)} ${unit.toUpperCase()} × ${prev.reps}`
-                                  : `${prev.reps} reps`
-                                : '—'}
-                            </div>
-
-                            <input
-                              type="number"
-                              inputMode="decimal"
-                              step="0.5"
-                              value={displayW}
-                              placeholder={
-                                prev && prev.weightKg > 0
-                                  ? formatWeightValue(prev.weightKg, unit)
-                                  : '0'
-                              }
-                              onChange={(e) => {
-                                const val = parseFloat(e.target.value);
-                                handleUpdateSet(
-                                  exIdx,
-                                  setIdx,
-                                  {
-                                    weightKg: Number.isFinite(val)
-                                      ? fromDisplayWeight(val, unit)
-                                      : 0,
-                                  },
-                                  ex.restSeconds,
-                                );
-                              }}
-                              className="min-h-[42px] w-full rounded-xl bg-[#1C1C21] border border-white/15 text-center text-base font-mono-num font-extrabold text-white focus:outline-none focus:border-[#0A84FF]"
-                              aria-label={`Satz ${setIdx + 1} Gewicht in ${unit}`}
-                            />
-
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              value={s.reps > 0 ? s.reps : ''}
-                              placeholder={prev ? String(prev.reps) : '0'}
-                              onChange={(e) => {
-                                const val = parseInt(e.target.value, 10);
-                                handleUpdateSet(
-                                  exIdx,
-                                  setIdx,
-                                  { reps: Number.isFinite(val) ? Math.max(0, val) : 0 },
-                                  ex.restSeconds,
-                                );
-                              }}
-                              className="min-h-[42px] w-full rounded-xl bg-[#1C1C21] border border-white/15 text-center text-base font-mono-num font-extrabold text-white focus:outline-none focus:border-[#0A84FF]"
-                              aria-label={`Satz ${setIdx + 1} Wiederholungen`}
-                            />
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleUpdateSet(
-                                  exIdx,
-                                  setIdx,
-                                  { completed: !s.completed },
-                                  ex.restSeconds,
-                                )
-                              }
-                              className={`min-h-[42px] rounded-xl flex items-center justify-center transition-colors ${
+                            <div
+                              className={`grid grid-cols-[46px_1fr_80px_80px_46px] gap-2 items-center rounded-xl py-1 px-1 transition-colors ${
                                 s.completed
-                                  ? 'bg-[#30D158] text-black'
-                                  : 'bg-[#1C1C21] text-zinc-400 hover:text-white'
+                                  ? 'bg-[#30D158]/15 dark:bg-[#30D158]/12'
+                                  : 'bg-[#F6F6F3] dark:bg-black'
                               }`}
-                              aria-label={`Satz ${setIdx + 1} abhaken`}
                             >
-                              <Check className="w-5 h-5 stroke-[3]" />
-                            </button>
-                          </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleUpdateSet(
+                                    exIdx,
+                                    setIdx,
+                                    { isWarmup: !s.isWarmup },
+                                    restVal,
+                                  )
+                                }
+                                className={`min-h-[42px] rounded-xl text-sm font-mono-num font-extrabold flex items-center justify-center ${
+                                  s.isWarmup
+                                    ? 'bg-amber-500/20 text-amber-600 dark:text-amber-300'
+                                    : 'bg-white dark:bg-[#1C1C21] border border-zinc-200/80 dark:border-transparent text-zinc-900 dark:text-white'
+                                }`}
+                                title="Tippen für Aufwärmsatz (W)"
+                              >
+                                {s.isWarmup ? 'W' : setIdx + 1}
+                              </button>
 
-                          {/* Bold Blue Rest Divider & Timer */}
-                          <div className="flex items-center gap-3 px-1 py-0.5">
-                            <div className="flex-1 h-[3px] bg-[#0A84FF]/80 rounded-full" />
-                            <span className="text-xs sm:text-sm font-mono-num font-extrabold text-[#0A84FF]">
-                              {restLabel}
-                            </span>
-                            <div className="flex-1 h-[3px] bg-[#0A84FF]/80 rounded-full" />
-                          </div>
+                              <div className="text-center text-sm font-mono-num font-bold text-zinc-500 dark:text-zinc-300 truncate">
+                                {prev
+                                  ? prev.weightKg > 0
+                                    ? `${formatWeightValue(prev.weightKg, unit)} ${unit.toUpperCase()} × ${prev.reps}`
+                                    : `${prev.reps} reps`
+                                  : '—'}
+                              </div>
+
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                step="0.5"
+                                value={displayW}
+                                placeholder={
+                                  prev && prev.weightKg > 0
+                                    ? formatWeightValue(prev.weightKg, unit)
+                                    : '0'
+                                }
+                                onChange={(e) => {
+                                  const val = parseFloat(e.target.value);
+                                  handleUpdateSet(
+                                    exIdx,
+                                    setIdx,
+                                    {
+                                      weightKg: Number.isFinite(val)
+                                        ? fromDisplayWeight(val, unit)
+                                        : 0,
+                                    },
+                                    restVal,
+                                  );
+                                }}
+                                className="min-h-[42px] w-full rounded-xl bg-white dark:bg-[#1C1C21] border border-zinc-200 dark:border-white/15 text-center text-base font-mono-num font-extrabold text-zinc-900 dark:text-white focus:outline-none focus:border-[#007AFF] dark:focus:border-[#0A84FF]"
+                                aria-label={`Satz ${setIdx + 1} Gewicht in ${unit}`}
+                              />
+
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                value={s.reps > 0 ? s.reps : ''}
+                                placeholder={prev ? String(prev.reps) : '0'}
+                                onChange={(e) => {
+                                  const val = parseInt(e.target.value, 10);
+                                  handleUpdateSet(
+                                    exIdx,
+                                    setIdx,
+                                    { reps: Number.isFinite(val) ? Math.max(0, val) : 0 },
+                                    restVal,
+                                  );
+                                }}
+                                className="min-h-[42px] w-full rounded-xl bg-white dark:bg-[#1C1C21] border border-zinc-200 dark:border-white/15 text-center text-base font-mono-num font-extrabold text-zinc-900 dark:text-white focus:outline-none focus:border-[#007AFF] dark:focus:border-[#0A84FF]"
+                                aria-label={`Satz ${setIdx + 1} Wiederholungen`}
+                              />
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleUpdateSet(
+                                    exIdx,
+                                    setIdx,
+                                    { completed: !s.completed },
+                                    restVal,
+                                  )
+                                }
+                                className={`min-h-[42px] rounded-xl flex items-center justify-center transition-colors ${
+                                  s.completed
+                                    ? 'bg-[#30D158] text-black'
+                                    : 'bg-white dark:bg-[#1C1C21] border border-zinc-200/80 dark:border-transparent text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                                }`}
+                                aria-label={`Satz ${setIdx + 1} abhaken`}
+                              >
+                                <Check className="w-5 h-5 stroke-[3]" />
+                              </button>
+                            </div>
+                          </SwipeableRow>
+
+                          {/* Swipeable & Clickable Bold Blue Rest Divider & Timer */}
+                          {restVal !== null && (
+                            <div>
+                              <SwipeableRow
+                                onDelete={() => handleDeleteRestPause(exIdx, setIdx)}
+                                deleteLabel="Delete"
+                              >
+                                <div className="flex items-center gap-3 px-1 py-1 bg-[#F6F6F3] dark:bg-black">
+                                  <div className="flex-1 h-[3px] bg-[#007AFF]/75 dark:bg-[#0A84FF]/80 rounded-full" />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setEditingRestTarget(
+                                        isEditingRest ? null : { exIdx, setIdx },
+                                      )
+                                    }
+                                    className="text-xs sm:text-sm font-mono-num font-extrabold text-[#007AFF] dark:text-[#0A84FF] hover:opacity-80 px-1.5 py-0.5 rounded-md transition-opacity"
+                                    title="Tippen zum Ändern oder swipen zum Löschen"
+                                  >
+                                    {formatDuration(restVal)}
+                                  </button>
+                                  <div className="flex-1 h-[3px] bg-[#007AFF]/75 dark:bg-[#0A84FF]/80 rounded-full" />
+                                </div>
+                              </SwipeableRow>
+
+                              {isEditingRest && (
+                                <div className="mt-1 mb-1.5 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/15 p-2 flex items-center justify-between gap-1.5 flex-wrap animate-atlas-pop">
+                                  <div className="flex items-center gap-1 flex-wrap">
+                                    {REST_PRESETS.map((sec) => (
+                                      <button
+                                        key={sec}
+                                        type="button"
+                                        onClick={() => {
+                                          handleUpdateSet(
+                                            exIdx,
+                                            setIdx,
+                                            { restSeconds: sec },
+                                            null,
+                                          );
+                                          setEditingRestTarget(null);
+                                        }}
+                                        className={`px-2.5 py-1 rounded-lg text-xs font-mono-num font-bold transition-colors ${
+                                          restVal === sec
+                                            ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                                            : 'bg-zinc-100 dark:bg-[#1C1C21] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-white/15'
+                                        }`}
+                                      >
+                                        {formatDuration(sec)}
+                                      </button>
+                                    ))}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteRestPause(exIdx, setIdx)}
+                                    className="px-2.5 py-1 rounded-lg bg-[#FF3B30]/12 text-[#FF3B30] text-xs font-bold"
+                                  >
+                                    Entfernen
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </React.Fragment>
                       );
                     })}
@@ -530,21 +701,21 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
                   <button
                     type="button"
                     onClick={() => handleAddSet(exIdx)}
-                    className="w-full min-h-[44px] rounded-xl bg-[#1C1C21] hover:bg-[#24242A] text-sm font-bold text-white transition-colors"
+                    className="w-full min-h-[44px] rounded-xl bg-white dark:bg-[#1C1C21] border border-zinc-200/80 dark:border-transparent hover:opacity-85 text-sm font-bold text-zinc-900 dark:text-white transition-opacity"
                   >
-                    + Add Set ({formatDuration(ex.restSeconds || 120)})
+                    + Add Set ({formatDuration(defaultRest)})
                   </button>
                 </section>
               );
             })
           )}
 
-          {/* Add Exercises & Cancel Workout Buttons matching Screenshot 4 */}
+          {/* Add Exercises & Cancel Workout Buttons */}
           <div className="space-y-3 pt-2">
             <button
               type="button"
               onClick={() => setShowPicker(true)}
-              className="w-full min-h-[48px] rounded-xl bg-[#0A84FF]/15 hover:bg-[#0A84FF]/25 text-[#0A84FF] font-bold text-base flex items-center justify-center gap-2 transition-colors"
+              className="w-full min-h-[48px] rounded-xl bg-[#007AFF]/12 dark:bg-[#0A84FF]/15 hover:opacity-85 text-[#007AFF] dark:text-[#0A84FF] font-bold text-base flex items-center justify-center gap-2 transition-opacity"
             >
               <Plus className="w-5 h-5 stroke-[2.5]" />
               Add Exercises
@@ -554,20 +725,20 @@ export const ActiveWorkoutSheet: React.FC<ActiveWorkoutSheetProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmCancel(true)}
-                className="w-full min-h-[48px] rounded-xl bg-[#FF3B30]/15 hover:bg-[#FF3B30]/25 text-[#FF3B30] font-bold text-base transition-colors"
+                className="w-full min-h-[48px] rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF3B30]/15 hover:opacity-85 text-[#FF3B30] font-bold text-base transition-opacity"
               >
                 Cancel Workout
               </button>
             ) : (
-              <div className="rounded-xl bg-[#FF3B30]/15 border border-[#FF3B30]/40 p-3 flex items-center justify-between gap-3">
-                <span className="text-xs font-medium text-red-200">
+              <div className="rounded-xl bg-[#FF3B30]/12 dark:bg-[#FF3B30]/15 border border-[#FF3B30]/40 p-3 flex items-center justify-between gap-3">
+                <span className="text-xs font-medium text-[#FF3B30] dark:text-red-200">
                   Workout wirklich verwerfen?
                 </span>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => setConfirmCancel(false)}
-                    className="px-3 py-1.5 rounded-lg bg-[#1C1C21] text-xs font-semibold text-white"
+                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#1C1C21] text-xs font-semibold text-zinc-900 dark:text-white"
                   >
                     Nein
                   </button>

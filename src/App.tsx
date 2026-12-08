@@ -1,36 +1,35 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { Clock, Dumbbell, LogOut, Plus, TrendingUp, User as UserIcon } from 'lucide-react';
+import { Dumbbell, Moon, Plus, Sun, TrendingUp } from 'lucide-react';
 import { AtlasLogo } from './components/AtlasLogo';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OnboardingFlow } from './components/OnboardingFlow';
 import { StartWorkoutView } from './components/StartWorkoutView';
 import { ExercisesView } from './components/ExercisesView';
-import { HistoryView } from './components/HistoryView';
 import { ProgressView } from './components/ProgressView';
 import { ProfileView } from './components/ProfileView';
 import { ActiveWorkoutSheet } from './components/ActiveWorkoutSheet';
 import { ExerciseDetailModal } from './components/ExerciseDetailModal';
 import { EXERCISE_CATALOG } from './data/exercises';
-import { auth, googleProvider } from './lib/firebase';
 import {
-  addBodyMeasurement,
-  createCustomExercise,
-  createWorkoutTemplate,
-  deleteWorkoutLog,
-  deleteWorkoutTemplate,
-  ensureExampleTemplates,
-  fetchCustomExercises,
-  fetchMeasurements,
-  fetchTemplates,
-  fetchUserProfile,
-  fetchWorkouts,
-  importWorkoutLogsBatch,
-  saveUserProfile,
-  saveWorkoutLog,
-  seedStarterTemplatesIfEmpty,
-  updatePreferredUnit,
-} from './lib/firestoreService';
+  addLocalMeasurement,
+  clearLocalSession,
+  createLocalCustomExercise,
+  createLocalTemplate,
+  deleteLocalTemplate,
+  importLocalWorkoutsBatch,
+  loadLocalCustomExercises,
+  loadLocalMeasurements,
+  loadLocalProfile,
+  loadLocalTemplates,
+  loadLocalTheme,
+  loadLocalWorkouts,
+  saveLocalProfile,
+  saveLocalTheme,
+  saveLocalWorkout,
+  updateLocalPreferredUnit,
+  updateLocalTemplate,
+  type AtlasTheme,
+} from './lib/localStore';
 import { calculateProgressiveOverload, getPreviousSetsForExercise } from './lib/overload';
 import { formatDuration } from './lib/units';
 import type {
@@ -46,7 +45,7 @@ import type {
   WorkoutTemplate,
 } from './types/atlas';
 
-type NavTab = 'profile' | 'history' | 'start' | 'exercises' | 'progress';
+type NavTab = 'profile' | 'start' | 'exercises' | 'progress';
 
 const MinimizedWorkoutBar: React.FC<{
   draft: ActiveWorkoutDraft;
@@ -69,14 +68,14 @@ const MinimizedWorkoutBar: React.FC<{
     <button
       type="button"
       onClick={onExpand}
-      className="fixed bottom-[72px] left-0 right-0 z-30 lg:bottom-4 lg:left-64 lg:right-0 lg:mx-auto lg:max-w-md lg:rounded-2xl bg-[#111114] border-t lg:border border-white/15 px-4 pt-2 pb-2.5 flex flex-col items-center justify-center hover:bg-[#18181D] active:bg-[#1C1C21] transition-colors shadow-2xl"
+      className="fixed bottom-[70px] left-0 right-0 z-30 lg:bottom-4 lg:left-64 lg:right-0 lg:mx-auto lg:max-w-md lg:rounded-2xl bg-white/95 dark:bg-[#111114]/95 backdrop-blur-xl border-t lg:border border-black/10 dark:border-white/15 px-4 pt-2 pb-2.5 flex flex-col items-center justify-center hover:bg-zinc-50 dark:hover:bg-[#18181D] active:scale-[0.99] transition-all shadow-xl animate-atlas-sheet"
       aria-label={`Aktives Workout ${draft.title} öffnen`}
     >
-      <span className="w-9 h-1 rounded-full bg-zinc-600 mb-1.5" aria-hidden="true" />
-      <span className="text-sm font-bold text-white leading-tight truncate max-w-full">
+      <span className="w-9 h-1 rounded-full bg-zinc-300 dark:bg-zinc-600 mb-1.5" aria-hidden="true" />
+      <span className="text-sm font-bold text-zinc-900 dark:text-white leading-tight truncate max-w-full">
         {draft.title}
       </span>
-      <span className="text-xs font-mono-num text-zinc-400 mt-0.5">
+      <span className="text-xs font-mono-num text-zinc-500 dark:text-zinc-400 mt-0.5">
         {formatDuration(elapsed)}
       </span>
     </button>
@@ -84,69 +83,46 @@ const MinimizedWorkoutBar: React.FC<{
 };
 
 function AtlasApp() {
-  const [authUser, setAuthUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [theme, setTheme] = useState<AtlasTheme>(() => {
+    const initial = loadLocalTheme();
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', initial === 'dark');
+    }
+    return initial;
+  });
 
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [dataLoading, setDataLoading] = useState(false);
-  const [measurements, setMeasurements] = useState<BodyMeasurement[]>([]);
-  const [templates, setTemplates] = useState<WorkoutTemplate[]>([]);
-  const [workouts, setWorkouts] = useState<WorkoutLog[]>([]);
-  const [customExercises, setCustomExercises] = useState<CustomExercise[]>([]);
+  const [profile, setProfile] = useState<UserProfile | null>(() => loadLocalProfile());
+  const [measurements, setMeasurements] = useState<BodyMeasurement[]>(() => loadLocalMeasurements());
+  const [templates, setTemplates] = useState<WorkoutTemplate[]>(() => {
+    const prof = loadLocalProfile();
+    return prof ? loadLocalTemplates(prof.uid) : [];
+  });
+  const [workouts, setWorkouts] = useState<WorkoutLog[]>(() => loadLocalWorkouts());
+  const [customExercises, setCustomExercises] = useState<CustomExercise[]>(() =>
+    loadLocalCustomExercises(),
+  );
 
   const [activeTab, setActiveTab] = useState<NavTab>('start');
-  const [unit, setUnit] = useState<WeightUnit>('kg');
+  const [unit, setUnit] = useState<WeightUnit>(() => loadLocalProfile()?.preferredUnit || 'kg');
 
   // Active workout tracking state
   const [activeDraft, setActiveDraft] = useState<ActiveWorkoutDraft | null>(null);
   const [workoutSheetOpen, setWorkoutSheetOpen] = useState(false);
 
-  // Exercise video/tips/graph detail modal
+  // Exercise guide & graphs detail modal
   const [inspectedExercise, setInspectedExercise] = useState<{
     ex: ExerciseDefinition;
     tab: 'guide' | 'graphs';
   } | null>(null);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      setAuthUser(user);
-      setAuthLoading(false);
-      if (!user) {
-        setProfile(null);
-        setMeasurements([]);
-        setTemplates([]);
-        setWorkouts([]);
-        setCustomExercises([]);
-        return;
-      }
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    saveLocalTheme(theme);
+  }, [theme]);
 
-      setDataLoading(true);
-      try {
-        const [prof, meas, tpls, wrks, customEx] = await Promise.all([
-          fetchUserProfile(user.uid),
-          fetchMeasurements(user.uid),
-          fetchTemplates(user.uid),
-          fetchWorkouts(user.uid),
-          fetchCustomExercises(user.uid),
-        ]);
-        setProfile(prof);
-        if (prof?.preferredUnit) {
-          setUnit(prof.preferredUnit);
-        }
-        const syncedTpls = await ensureExampleTemplates(user.uid, tpls);
-        setMeasurements(meas);
-        setTemplates(syncedTpls);
-        setWorkouts(wrks);
-        setCustomExercises(customEx);
-      } catch (err) {
-        setAuthError(err instanceof Error ? err.message : 'Fehler beim Laden der Datenbank.');
-      } finally {
-        setDataLoading(false);
-      }
-    });
-    return unsub;
-  }, []);
+  const handleChangeTheme = (next: AtlasTheme) => {
+    setTheme(next);
+  };
 
   const allExercises = useMemo<ExerciseDefinition[]>(() => {
     const customMapped: ExerciseDefinition[] = customExercises.map((ce) => ({
@@ -168,35 +144,26 @@ function AtlasApp() {
     return [...EXERCISE_CATALOG, ...customMapped].sort((a, b) => a.name.localeCompare(b.name));
   }, [customExercises]);
 
-  const handleGoogleSignIn = async () => {
-    setAuthError(null);
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Google Anmeldung fehlgeschlagen.');
-    }
-  };
-
   const handleCompleteOnboarding = async (
     newProfile: Omit<UserProfile, 'uid' | 'createdAt' | 'updatedAt'>,
     initialMeasurement: Omit<BodyMeasurement, 'id' | 'ownerId' | 'createdAt'>,
   ) => {
-    if (!authUser) return;
-    await saveUserProfile(authUser.uid, newProfile, !profile);
-    const createdMeas = await addBodyMeasurement(authUser.uid, initialMeasurement);
-    const seededTemplates = await seedStarterTemplatesIfEmpty(authUser.uid);
+    const savedProfile = saveLocalProfile(newProfile);
+    const createdMeas = addLocalMeasurement(savedProfile.uid, initialMeasurement);
+    const seededTemplates = loadLocalTemplates(savedProfile.uid);
 
-    setProfile({ uid: authUser.uid, ...newProfile });
-    setUnit(newProfile.preferredUnit);
-    setMeasurements([createdMeas]);
+    setProfile(savedProfile);
+    setUnit(savedProfile.preferredUnit);
+    setMeasurements((prev) => [createdMeas, ...prev]);
     setTemplates(seededTemplates);
+    setActiveTab('start');
   };
 
   const handleToggleUnit = (nextUnit: WeightUnit) => {
     setUnit(nextUnit);
-    if (authUser && profile) {
+    if (profile) {
       setProfile({ ...profile, preferredUnit: nextUnit });
-      void updatePreferredUnit(authUser.uid, nextUnit);
+      updateLocalPreferredUnit(nextUnit);
     }
   };
 
@@ -219,17 +186,33 @@ function AtlasApp() {
       const def = allExercises.find((e) => e.id === te.exerciseId);
       const prevSets = getPreviousSetsForExercise(te.exerciseId, workouts);
       const overload = calculateProgressiveOverload(te.exerciseId, workouts, goal, def);
+      const customSets = te.sets && te.sets.length > 0 ? te.sets : null;
 
-      const setsCount = Math.max(te.targetSets, prevSets.length || 0);
+      const setsCount = customSets
+        ? customSets.length
+        : Math.max(te.targetSets, prevSets.length || 0);
       const sets = Array.from({ length: setsCount }, (_, i) => {
+        const tplSet = customSets?.[i];
         const prev = prevSets[i];
-        const useOverload = Boolean(overload?.isOverloadExpected);
+        const useOverload = Boolean(overload?.isOverloadExpected && i === 0);
+        const defaultRest = te.restSeconds || def?.defaultRestSeconds || 120;
+
         return {
           id: `set_${Date.now()}_${te.exerciseId}_${i}`,
-          weightKg: useOverload && overload ? overload.targetWeightKg : prev?.weightKg || 0,
-          reps: useOverload && overload ? overload.targetReps : prev?.reps || te.targetRepsMin,
+          weightKg: useOverload && overload
+            ? overload.targetWeightKg
+            : tplSet && tplSet.weightKg > 0
+              ? tplSet.weightKg
+              : prev?.weightKg || 0,
+          reps: useOverload && overload
+            ? overload.targetReps
+            : tplSet && tplSet.reps > 0
+              ? tplSet.reps
+              : prev?.reps || te.targetRepsMin,
           completed: false,
-          isWarmup: prev?.isWarmup || false,
+          isWarmup: tplSet ? Boolean(tplSet.isWarmup) : prev?.isWarmup || false,
+          restSeconds:
+            tplSet && tplSet.restSeconds !== undefined ? tplSet.restSeconds : defaultRest,
         };
       });
 
@@ -252,7 +235,7 @@ function AtlasApp() {
   };
 
   const handleFinishWorkout = async (draft: ActiveWorkoutDraft, durationSeconds: number) => {
-    if (!authUser) return;
+    if (!profile) return;
     const totalVolumeKg = draft.exercises.reduce(
       (sum, ex) =>
         sum +
@@ -263,7 +246,7 @@ function AtlasApp() {
       0,
     );
 
-    const saved = await saveWorkoutLog(authUser.uid, {
+    const saved = saveLocalWorkout(profile.uid, {
       title: draft.title.trim() || 'Atlas Workout',
       templateId: draft.templateId,
       startedAt: draft.startedAt,
@@ -285,50 +268,52 @@ function AtlasApp() {
     }
     setActiveDraft(null);
     setWorkoutSheetOpen(false);
-    setActiveTab('history');
+    setActiveTab('start');
   };
 
-  if (authLoading || dataLoading) {
-    return (
-      <div className="min-h-screen bg-black flex flex-col items-center justify-center p-6 gap-4">
-        <AtlasLogo size={52} />
-      </div>
-    );
-  }
-
-  if (!authUser || !profile || !profile.onboardingCompleted) {
+  if (!profile || !profile.onboardingCompleted) {
     return (
       <OnboardingFlow
-        authUser={authUser}
-        authLoading={authLoading}
-        authError={authError}
-        onGoogleSignIn={handleGoogleSignIn}
+        theme={theme}
+        onChangeTheme={handleChangeTheme}
         onCompleteOnboarding={handleCompleteOnboarding}
       />
     );
   }
 
-  const navItems: { id: NavTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'profile', label: 'Profile', icon: <UserIcon className="w-6 h-6" strokeWidth={2.5} /> },
-    { id: 'history', label: 'History', icon: <Clock className="w-6 h-6" strokeWidth={2.5} /> },
-    { id: 'start', label: 'Workout', icon: <Plus className="w-7 h-7" strokeWidth={2.75} /> },
-    { id: 'exercises', label: 'Exercises', icon: <Dumbbell className="w-6 h-6" strokeWidth={2.5} /> },
-    { id: 'progress', label: 'Progress', icon: <TrendingUp className="w-6 h-6" strokeWidth={2.5} /> },
+  // Slightly compact native-iOS tab & sidebar icons
+  const navItems: { id: Exclude<NavTab, 'profile'>; label: string; icon: React.ReactNode }[] = [
+    {
+      id: 'exercises',
+      label: 'Exercises',
+      icon: <Dumbbell className="w-[21px] h-[21px]" strokeWidth={2.2} />,
+    },
+    {
+      id: 'start',
+      label: 'Workout',
+      icon: <Plus className="w-6 h-6" strokeWidth={2.35} />,
+    },
+    {
+      id: 'progress',
+      label: 'Progress',
+      icon: <TrendingUp className="w-[21px] h-[21px]" strokeWidth={2.2} />,
+    },
   ];
 
   const isMinimizedWorkoutVisible = Boolean(activeDraft && !workoutSheetOpen);
+  const initials = profile.displayName.trim().slice(0, 2).toUpperCase() || 'AT';
 
   return (
-    <div className="min-h-screen bg-black text-white flex flex-col lg:flex-row">
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/10 bg-[#050507] p-5 justify-between">
-        <div className="space-y-8">
+    <div className="min-h-screen bg-[#F6F6F3] dark:bg-black text-zinc-900 dark:text-white flex flex-col lg:flex-row transition-colors">
+      {/* Desktop Left Sidebar (Notion-inspired clean rail) */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-black/10 dark:border-white/10 bg-[#EFECE6]/70 dark:bg-[#08080B] p-5 justify-between">
+        <div className="space-y-7">
           <div className="flex items-center gap-3 px-2">
-            <AtlasLogo size={38} />
+            <AtlasLogo size={34} />
             <span className="font-display text-xl font-bold tracking-tight">Atlas</span>
           </div>
 
-          <nav className="space-y-1.5" aria-label="Hauptnavigation">
+          <nav className="space-y-1" aria-label="Hauptnavigation">
             {navItems.map((item) => {
               const active = activeTab === item.id;
               return (
@@ -336,10 +321,10 @@ function AtlasApp() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full min-h-[48px] px-3.5 rounded-xl flex items-center gap-3.5 text-[15px] font-bold transition-colors whitespace-nowrap ${
+                  className={`w-full min-h-[44px] px-3.5 rounded-xl flex items-center gap-3 text-[14px] font-semibold transition-all whitespace-nowrap ${
                     active
-                      ? 'bg-[#0A84FF]/15 text-[#0A84FF]'
-                      : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
+                      ? 'bg-[#007AFF]/12 dark:bg-[#0A84FF]/15 text-[#007AFF] dark:text-[#0A84FF]'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
                   }`}
                 >
                   {item.icon}
@@ -350,57 +335,63 @@ function AtlasApp() {
           </nav>
         </div>
 
-        <div className="space-y-3 border-t border-white/10 pt-4">
-          <div className="flex items-center justify-between px-2">
-            <span className="text-xs text-zinc-400">Einheit</span>
-            <button
-              type="button"
-              onClick={() => handleToggleUnit(unit === 'kg' ? 'lbs' : 'kg')}
-              className="min-h-[34px] px-3 rounded-lg bg-[#1C1C21] border border-white/10 text-xs font-bold hover:border-[#0A84FF]"
-            >
-              <span className={unit === 'kg' ? 'text-[#0A84FF]' : 'text-zinc-500'}>kg</span>
-              <span className="text-zinc-600 mx-1">/</span>
-              <span className={unit === 'lbs' ? 'text-[#0A84FF]' : 'text-zinc-500'}>lbs</span>
-            </button>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={() => handleChangeTheme(theme === 'dark' ? 'light' : 'dark')}
+          className="w-full min-h-[40px] px-3 rounded-xl border border-black/10 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-white/[0.08] transition-colors"
+        >
+          <span>Erscheinungsbild</span>
+          <span className="flex items-center gap-1.5 text-[#007AFF] dark:text-[#0A84FF]">
+            {theme === 'dark' ? (
+              <>
+                <Moon className="w-3.5 h-3.5" />
+                Dunkel
+              </>
+            ) : (
+              <>
+                <Sun className="w-3.5 h-3.5" />
+                Hell
+              </>
+            )}
+          </span>
+        </button>
       </aside>
 
       {/* Main Content Shell */}
       <div className="flex-1 lg:pl-64 flex flex-col min-h-screen">
-        {/* Top Bar with Atlas Logo + 1-Click KG/LBS Toggle */}
-        <header className="sticky top-0 z-30 bg-black/90 backdrop-blur-md border-b border-white/10 px-4 sm:px-8 h-14 flex items-center justify-between gap-4">
+        {/* Top Bar: Frosted iOS translucent header with App Icon Left, Avatar Right (same size) */}
+        <header className="sticky top-0 z-30 bg-[#F6F6F3]/85 dark:bg-black/85 backdrop-blur-xl border-b border-black/8 dark:border-white/10 px-4 sm:px-8 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <AtlasLogo size={30} className="lg:hidden" />
+            <AtlasLogo size={34} className="lg:hidden" />
             <span className="font-display text-lg font-bold tracking-tight lg:hidden">Atlas</span>
-            <span className="hidden lg:inline text-xs font-medium text-zinc-400">
+            <span className="hidden lg:inline text-xs font-medium text-zinc-500 dark:text-zinc-400">
               {profile.displayName} · Progressive Overload Aktiv
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            {activeTab === 'profile' ? (
-              <button
-                type="button"
-                onClick={() => signOut(auth)}
-                className="min-h-[36px] px-3.5 rounded-xl bg-[#16161A] border border-white/15 text-xs font-bold text-zinc-200 hover:text-white hover:border-white/30 transition-colors flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                Abmelden
-              </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab((prev) => (prev === 'profile' ? 'start' : 'profile'))}
+            className={`w-[34px] h-[34px] rounded-full overflow-hidden flex items-center justify-center shrink-0 transition-all active:scale-95 ${
+              activeTab === 'profile'
+                ? 'ring-2 ring-[#007AFF] dark:ring-[#0A84FF]'
+                : 'border border-black/15 dark:border-white/20 hover:border-black/40 dark:hover:border-white/50'
+            }`}
+            aria-label="Profil & Maße öffnen"
+            title="Profil öffnen"
+          >
+            {profile.avatarDataUrl ? (
+              <img
+                src={profile.avatarDataUrl}
+                alt={profile.displayName}
+                className="w-full h-full object-cover"
+              />
             ) : (
-              <button
-                type="button"
-                onClick={() => handleToggleUnit(unit === 'kg' ? 'lbs' : 'kg')}
-                className="min-h-[36px] px-3 rounded-xl bg-[#16161A] border border-white/15 text-xs font-bold hover:border-[#0A84FF] transition-colors whitespace-nowrap"
-                title="Klicken um zwischen kg und lbs zu wechseln"
-              >
-                <span className={unit === 'kg' ? 'text-[#0A84FF]' : 'text-zinc-500'}>kg</span>
-                <span className="text-zinc-600 mx-1">/</span>
-                <span className={unit === 'lbs' ? 'text-[#0A84FF]' : 'text-zinc-500'}>lbs</span>
-              </button>
+              <span className="w-full h-full bg-zinc-200 dark:bg-[#1C1C21] text-[11px] font-bold text-zinc-800 dark:text-white flex items-center justify-center">
+                {initials}
+              </span>
             )}
-          </div>
+          </button>
         </header>
 
         <main
@@ -408,97 +399,101 @@ function AtlasApp() {
             isMinimizedWorkoutVisible ? 'pb-40 lg:pb-24' : 'pb-24 lg:pb-10'
           }`}
         >
-          {activeTab === 'start' && (
-            <StartWorkoutView
-              templates={templates}
-              workouts={workouts}
-              exercises={allExercises}
-              unit={unit}
-              goal={profile.fitnessGoal}
-              onStartEmptyWorkout={handleStartEmptyWorkout}
-              onStartTemplateWorkout={handleStartTemplateWorkout}
-              onCreateTemplate={async (tpl: {
-                name: string;
-                folder: string;
-                exercises: TemplateExercise[];
-              }) => {
-                const created = await createWorkoutTemplate(authUser.uid, tpl);
-                setTemplates((prev) => [...prev, created]);
-              }}
-              onDeleteTemplate={async (id) => {
-                await deleteWorkoutTemplate(authUser.uid, id);
-                setTemplates((prev) => prev.filter((t) => t.id !== id));
-              }}
-              onInspectExercise={(ex) => setInspectedExercise({ ex, tab: 'guide' })}
-              onCreateCustomExercise={async (ex) => {
-                const created = await createCustomExercise(authUser.uid, ex);
-                setCustomExercises((prev) => [...prev, created]);
-              }}
-            />
-          )}
+          <div key={activeTab} className="animate-atlas-fade">
+            {activeTab === 'start' && (
+              <StartWorkoutView
+                templates={templates}
+                workouts={workouts}
+                exercises={allExercises}
+                unit={unit}
+                goal={profile.fitnessGoal}
+                onToggleUnit={handleToggleUnit}
+                onStartEmptyWorkout={handleStartEmptyWorkout}
+                onStartTemplateWorkout={handleStartTemplateWorkout}
+                onCreateTemplate={async (tpl: {
+                  name: string;
+                  folder: string;
+                  exercises: TemplateExercise[];
+                }) => {
+                  const created = createLocalTemplate(profile.uid, tpl);
+                  setTemplates((prev) => [...prev, created]);
+                }}
+                onUpdateTemplate={async (templateId, tpl) => {
+                  const updated = updateLocalTemplate(profile.uid, templateId, tpl);
+                  if (updated) {
+                    setTemplates((prev) => prev.map((t) => (t.id === templateId ? updated : t)));
+                  }
+                }}
+                onDeleteTemplate={async (id) => {
+                  deleteLocalTemplate(profile.uid, id);
+                  setTemplates((prev) => prev.filter((t) => t.id !== id));
+                }}
+                onInspectExercise={(ex) => setInspectedExercise({ ex, tab: 'guide' })}
+                onCreateCustomExercise={async (ex) => {
+                  const created = createLocalCustomExercise(profile.uid, ex);
+                  setCustomExercises((prev) => [...prev, created]);
+                }}
+              />
+            )}
 
-          {activeTab === 'exercises' && (
-            <ExercisesView
-              exercises={allExercises}
-              workouts={workouts}
-              unit={unit}
-              goal={profile.fitnessGoal}
-              onSelectExercise={(ex) => setInspectedExercise({ ex, tab: 'guide' })}
-              onCreateCustomExercise={async (ex) => {
-                const created = await createCustomExercise(authUser.uid, ex);
-                setCustomExercises((prev) => [...prev, created]);
-              }}
-            />
-          )}
+            {activeTab === 'exercises' && (
+              <ExercisesView
+                exercises={allExercises}
+                workouts={workouts}
+                unit={unit}
+                goal={profile.fitnessGoal}
+                onSelectExercise={(ex) => setInspectedExercise({ ex, tab: 'guide' })}
+                onCreateCustomExercise={async (ex) => {
+                  const created = createLocalCustomExercise(profile.uid, ex);
+                  setCustomExercises((prev) => [...prev, created]);
+                }}
+              />
+            )}
 
-          {activeTab === 'history' && (
-            <HistoryView
-              workouts={workouts}
-              measurements={measurements}
-              profile={profile}
-              exercises={allExercises}
-              unit={unit}
-              onDeleteWorkout={async (id) => {
-                await deleteWorkoutLog(authUser.uid, id);
-                setWorkouts((prev) => prev.filter((w) => w.id !== id));
-              }}
-              onImportWorkouts={async (items) => {
-                const imported = await importWorkoutLogsBatch(authUser.uid, items);
-                setWorkouts((prev) => [...imported, ...prev]);
-              }}
-            />
-          )}
+            {activeTab === 'progress' && (
+              <ProgressView
+                exercises={allExercises}
+                workouts={workouts}
+                measurements={measurements}
+                unit={unit}
+                goal={profile.fitnessGoal}
+                weeklyTargetDays={profile.weeklyTargetDays}
+                theme={theme}
+                onAddMeasurement={async (m) => {
+                  const added = addLocalMeasurement(profile.uid, m);
+                  setMeasurements((prev) => [added, ...prev]);
+                }}
+              />
+            )}
 
-          {activeTab === 'progress' && (
-            <ProgressView
-              exercises={allExercises}
-              workouts={workouts}
-              measurements={measurements}
-              unit={unit}
-              goal={profile.fitnessGoal}
-            />
-          )}
-
-          {activeTab === 'profile' && (
-            <ProfileView
-              profile={profile}
-              measurements={measurements}
-              workouts={workouts}
-              unit={unit}
-              onUpdateProfile={async (updates) => {
-                await saveUserProfile(authUser.uid, updates, false);
-                setProfile({ uid: authUser.uid, ...updates });
-              }}
-              onAddMeasurement={async (m) => {
-                const added = await addBodyMeasurement(authUser.uid, m);
-                setMeasurements((prev) => [added, ...prev]);
-              }}
-            />
-          )}
+            {activeTab === 'profile' && (
+              <ProfileView
+                profile={profile}
+                measurements={measurements}
+                workouts={workouts}
+                exercises={allExercises}
+                unit={unit}
+                theme={theme}
+                onChangeTheme={handleChangeTheme}
+                onUpdateProfile={async (updates) => {
+                  const updated = saveLocalProfile(updates, profile.uid);
+                  setProfile(updated);
+                }}
+                onImportWorkouts={async (items) => {
+                  const imported = importLocalWorkoutsBatch(profile.uid, items);
+                  setWorkouts((prev) => [...imported, ...prev]);
+                }}
+                onSignOut={() => {
+                  clearLocalSession();
+                  setProfile(null);
+                }}
+              />
+            )}
+          </div>
         </main>
       </div>
 
-      {/* Minimized Active Workout Bar matching Screenshot 1 */}
+      {/* Minimized Active Workout Bar */}
       {isMinimizedWorkoutVisible && activeDraft && (
         <MinimizedWorkoutBar
           draft={activeDraft}
@@ -506,9 +501,9 @@ function AtlasApp() {
         />
       )}
 
-      {/* Mobile Fixed Bottom Navigation Bar */}
+      {/* Mobile Fixed Bottom Navigation Bar (iOS frosted translucent tab bar: Exercises, Workout, Progress) */}
       <nav
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-black/95 backdrop-blur-md border-t border-white/10 grid grid-cols-5 h-[76px] pb-1 px-1"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/88 dark:bg-black/88 backdrop-blur-xl border-t border-black/10 dark:border-white/10 grid grid-cols-3 h-[70px] pb-1 px-2"
         aria-label="Mobile Navigation"
       >
         {navItems.map((item) => {
@@ -518,12 +513,14 @@ function AtlasApp() {
               key={item.id}
               type="button"
               onClick={() => setActiveTab(item.id)}
-              className={`flex flex-col items-center justify-center gap-1 transition-colors ${
-                active ? 'text-[#0A84FF]' : 'text-zinc-400 hover:text-zinc-200'
+              className={`flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
+                active
+                  ? 'text-[#007AFF] dark:text-[#0A84FF]'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
               }`}
             >
               {item.icon}
-              <span className="text-[11px] font-bold tracking-tight leading-snug whitespace-nowrap px-0.5">
+              <span className="text-[11px] font-semibold tracking-tight leading-snug whitespace-nowrap px-0.5">
                 {item.label}
               </span>
             </button>
@@ -549,19 +546,20 @@ function AtlasApp() {
           onMinimize={() => setWorkoutSheetOpen(false)}
           onInspectExercise={(ex, tab) => setInspectedExercise({ ex, tab })}
           onCreateCustomExercise={async (ex) => {
-            const created = await createCustomExercise(authUser.uid, ex);
+            const created = createLocalCustomExercise(profile.uid, ex);
             setCustomExercises((prev) => [...prev, created]);
           }}
         />
       )}
 
-      {/* Exercise Form Video, Extra Tips & Progression Graph Modal */}
+      {/* Exercise Form Guide, Instructions & Progression Graph Modal */}
       {inspectedExercise && (
         <ExerciseDetailModal
           exercise={inspectedExercise.ex}
           workouts={workouts}
           unit={unit}
           goal={profile.fitnessGoal}
+          theme={theme}
           initialTab={inspectedExercise.tab}
           onClose={() => setInspectedExercise(null)}
         />

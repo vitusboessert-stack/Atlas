@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Camera, Check, ChevronLeft, ChevronRight } from 'lucide-react';
-import type { User } from 'firebase/auth';
+import { Camera, Check, ChevronLeft, ChevronRight, Moon, Sun } from 'lucide-react';
 import { AtlasLogo } from './AtlasLogo';
 import type {
   BodyMeasurement,
@@ -9,13 +8,12 @@ import type {
   UserProfile,
   WeightUnit,
 } from '../types/atlas';
+import type { AtlasTheme } from '../lib/localStore';
 import { fromDisplayWeight, toDisplayWeight } from '../lib/units';
 
 interface OnboardingFlowProps {
-  authUser: User | null;
-  authLoading: boolean;
-  authError: string | null;
-  onGoogleSignIn: () => Promise<void>;
+  theme: AtlasTheme;
+  onChangeTheme: (next: AtlasTheme) => void;
   onCompleteOnboarding: (
     profile: Omit<UserProfile, 'uid' | 'createdAt' | 'updatedAt'>,
     initialMeasurement: Omit<BodyMeasurement, 'id' | 'ownerId' | 'createdAt'>,
@@ -75,10 +73,8 @@ async function resizeImageToDataUrl(file: File): Promise<string> {
 }
 
 export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
-  authUser,
-  authLoading,
-  authError,
-  onGoogleSignIn,
+  theme,
+  onChangeTheme,
   onCompleteOnboarding,
 }) => {
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -86,12 +82,12 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [formError, setFormError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Step 1: Account & Profile
-  const [displayName, setDisplayName] = useState(authUser?.displayName || '');
-  const [avatarDataUrl, setAvatarDataUrl] = useState<string>(authUser?.photoURL || '');
+  // Step 1: Username & Avatar
+  const [displayName, setDisplayName] = useState('');
+  const [avatarDataUrl, setAvatarDataUrl] = useState<string>('');
   const [preferredUnit, setPreferredUnit] = useState<WeightUnit>('kg');
 
-  // Step 2: Measurements (Only Height & Weight)
+  // Step 2: Measurements (Height & Weight)
   const [heightCm, setHeightCm] = useState<string>('180');
   const [weightInput, setWeightInput] = useState<string>('80');
 
@@ -99,8 +95,6 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [fitnessGoal, setFitnessGoal] = useState<FitnessGoal>('hypertrophy');
   const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>('intermediate');
   const [weeklyTargetDays, setWeeklyTargetDays] = useState<number>(4);
-
-  const effectiveName = displayName || authUser?.displayName || '';
 
   const handleUnitToggle = (nextUnit: WeightUnit) => {
     if (nextUnit === preferredUnit) return;
@@ -121,11 +115,19 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     }
   };
 
+  const handleNextFromName = () => {
+    if (!displayName.trim()) {
+      setFormError('Bitte gib deinen Benutzernamen ein.');
+      return;
+    }
+    setFormError(null);
+    setStep(2);
+  };
+
   const handleFinish = async () => {
-    if (!authUser) return;
-    const cleanName = effectiveName.trim();
+    const cleanName = displayName.trim();
     if (!cleanName) {
-      setFormError('Bitte gib deinen Namen ein.');
+      setFormError('Bitte gib deinen Benutzernamen ein.');
       setStep(1);
       return;
     }
@@ -144,7 +146,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       await onCompleteOnboarding(
         {
           displayName: cleanName,
-          email: authUser.email || 'athlete@atlas.app',
+          email: `${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@atlas.local`,
           avatarDataUrl: avatarDataUrl || undefined,
           preferredUnit,
           fitnessGoal,
@@ -165,133 +167,91 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     }
   };
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen bg-black flex items-center justify-center p-6">
-        <AtlasLogo size={40} />
-      </div>
-    );
-  }
-
-  // Ultra-minimalist Google Sign-In screen: Logo ONLY top-left, single Google Sign-In action
-  if (!authUser) {
-    return (
-      <div className="min-h-screen bg-black text-white flex flex-col p-6 md:p-10">
-        <header className="w-full flex items-center">
-          <div className="flex items-center gap-2.5">
-            <AtlasLogo size={34} />
-            <span className="font-display text-lg font-bold tracking-tight">Atlas</span>
-          </div>
-        </header>
-
-        <main className="flex-1 flex items-center justify-center">
-          <div className="max-w-sm w-full space-y-6">
-            <div className="space-y-2">
-              <h1 className="font-display text-3xl font-bold tracking-tight">
-                Willkommen bei Atlas
-              </h1>
-              <p className="text-sm text-zinc-400">
-                Krafttraining & Progressive Overload. Melde dich an, um zu starten.
-              </p>
-            </div>
-
-            {authError && (
-              <div className="rounded-xl bg-[#FF3B30]/15 border border-[#FF3B30]/40 px-4 py-3 text-xs text-red-200">
-                {authError}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={onGoogleSignIn}
-              className="w-full min-h-[50px] rounded-2xl bg-white text-black font-semibold text-sm flex items-center justify-center gap-3 hover:bg-zinc-200 active:scale-[0.99] transition-all"
-            >
-              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  fill="#4285F4"
-                  d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
-                />
-              </svg>
-              Mit Google anmelden
-            </button>
-          </div>
-        </main>
-      </div>
-    );
-  }
-
-  // Minimalist 3-Step Onboarding
   return (
-    <div className="min-h-screen bg-black text-white flex flex-col p-6 md:p-10">
-      <header className="w-full flex items-center justify-between gap-4">
+    <div className="min-h-screen bg-[#F6F6F3] dark:bg-black text-zinc-900 dark:text-white flex flex-col p-6 md:p-10 transition-colors">
+      <header className="w-full max-w-4xl mx-auto flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
           <AtlasLogo size={34} />
           <span className="font-display text-lg font-bold tracking-tight">Atlas</span>
         </div>
 
-        <div className="flex items-center bg-[#141418] border border-white/10 rounded-xl p-0.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => handleUnitToggle('kg')}
-            className={`min-h-[32px] px-3 rounded-lg text-xs font-semibold transition-colors ${
-              preferredUnit === 'kg' ? 'bg-[#0A84FF] text-white' : 'text-zinc-400 hover:text-white'
-            }`}
+            onClick={() => onChangeTheme(theme === 'dark' ? 'light' : 'dark')}
+            className="w-9 h-9 rounded-xl bg-white dark:bg-[#141418] border border-black/10 dark:border-white/10 flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors"
+            aria-label={theme === 'dark' ? 'Helles Design aktivieren' : 'Dunkles Design aktivieren'}
+            title={theme === 'dark' ? 'Hell' : 'Dunkel'}
           >
-            kg
+            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
-          <button
-            type="button"
-            onClick={() => handleUnitToggle('lbs')}
-            className={`min-h-[32px] px-3 rounded-lg text-xs font-semibold transition-colors ${
-              preferredUnit === 'lbs' ? 'bg-[#0A84FF] text-white' : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            lbs
-          </button>
+
+          <div className="flex items-center bg-white dark:bg-[#141418] border border-black/10 dark:border-white/10 rounded-xl p-0.5 shadow-xs">
+            <button
+              type="button"
+              onClick={() => handleUnitToggle('kg')}
+              className={`min-h-[32px] px-3 rounded-lg text-xs font-semibold transition-colors ${
+                preferredUnit === 'kg'
+                  ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+              }`}
+            >
+              kg
+            </button>
+            <button
+              type="button"
+              onClick={() => handleUnitToggle('lbs')}
+              className={`min-h-[32px] px-3 rounded-lg text-xs font-semibold transition-colors ${
+                preferredUnit === 'lbs'
+                  ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+              }`}
+            >
+              lbs
+            </button>
+          </div>
         </div>
       </header>
 
       <main className="flex-1 flex items-center justify-center py-8">
-        <div className="max-w-md w-full space-y-6">
-          {/* Minimal 3-bar progress */}
+        <div className="max-w-md w-full rounded-3xl bg-white dark:bg-[#111114] border border-black/10 dark:border-white/10 p-6 sm:p-7 shadow-sm space-y-6 animate-atlas-fade">
           <div className="grid grid-cols-3 gap-2">
             {[1, 2, 3].map((num) => (
               <button
                 key={num}
                 type="button"
-                onClick={() => setStep(num as 1 | 2 | 3)}
+                onClick={() => {
+                  if (num > 1 && !displayName.trim()) {
+                    setFormError('Bitte gib zuerst deinen Benutzernamen ein.');
+                    return;
+                  }
+                  setFormError(null);
+                  setStep(num as 1 | 2 | 3);
+                }}
                 aria-label={`Schritt ${num}`}
-                className={`h-1 rounded-full transition-colors ${
-                  step >= num ? 'bg-[#0A84FF]' : 'bg-zinc-800'
+                className={`h-1.5 rounded-full transition-colors ${
+                  step >= num
+                    ? 'bg-[#007AFF] dark:bg-[#0A84FF]'
+                    : 'bg-zinc-200 dark:bg-zinc-800'
                 }`}
               />
             ))}
           </div>
 
           {formError && (
-            <div className="rounded-xl bg-[#FF3B30]/15 border border-[#FF3B30]/40 px-4 py-2.5 text-xs text-red-200">
+            <div className="rounded-xl bg-[#FF3B30]/10 dark:bg-[#FF3B30]/15 border border-[#FF3B30]/35 px-4 py-2.5 text-xs text-red-700 dark:text-red-200 font-medium">
               {formError}
             </div>
           )}
 
-          {/* STEP 1: Name & Avatar */}
+          {/* STEP 1: Username & Avatar */}
           {step === 1 && (
-            <div className="space-y-6">
+            <div className="space-y-6 animate-atlas-fade">
               <div>
-                <h1 className="font-display text-2xl font-bold">Profil</h1>
-                <p className="text-xs text-zinc-400 mt-1">Name und Profilbild festlegen.</p>
+                <h1 className="font-display text-2xl font-bold">Willkommen bei Atlas</h1>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                  Gib deinen Benutzernamen ein und wähle optional ein Profilbild.
+                </p>
               </div>
 
               <div className="flex items-center gap-4">
@@ -300,18 +260,17 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                     <img
                       src={avatarDataUrl}
                       alt="Profilbild"
-                      referrerPolicy="no-referrer"
-                      className="w-16 h-16 rounded-full object-cover border border-white/20 bg-zinc-900"
+                      className="w-16 h-16 rounded-full object-cover border border-black/15 dark:border-white/20 bg-zinc-100 dark:bg-zinc-900"
                     />
                   ) : (
-                    <div className="w-16 h-16 rounded-full bg-[#141418] border border-white/15 flex items-center justify-center text-sm font-bold text-zinc-400">
-                      {effectiveName.slice(0, 2).toUpperCase() || 'AT'}
+                    <div className="w-16 h-16 rounded-full bg-zinc-100 dark:bg-[#1C1C21] border border-black/10 dark:border-white/15 flex items-center justify-center text-sm font-bold text-zinc-500 dark:text-zinc-400">
+                      {displayName.trim().slice(0, 2).toUpperCase() || 'AT'}
                     </div>
                   )}
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#0A84FF] text-white flex items-center justify-center border-2 border-black"
+                    className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] text-white flex items-center justify-center border-2 border-white dark:border-[#111114]"
                     aria-label="Profilbild ändern"
                   >
                     <Camera className="w-3.5 h-3.5" />
@@ -326,22 +285,28 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <label className="block text-xs text-zinc-400 mb-1.5">Name</label>
+                  <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                    Benutzername
+                  </label>
                   <input
                     type="text"
-                    value={effectiveName}
+                    value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="Dein Name"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleNextFromName();
+                    }}
+                    placeholder="Dein Benutzername"
                     maxLength={80}
-                    className="w-full min-h-[44px] rounded-xl bg-[#141418] border border-white/10 px-3.5 text-sm text-white focus:outline-none focus:border-[#0A84FF]"
+                    autoFocus
+                    className="w-full min-h-[44px] rounded-xl bg-zinc-50 dark:bg-[#18181D] border border-black/10 dark:border-white/10 px-3.5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-[#0A84FF]"
                   />
                 </div>
               </div>
 
               <button
                 type="button"
-                onClick={() => setStep(2)}
-                className="w-full min-h-[46px] rounded-xl bg-[#0A84FF] text-white font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-[#0A84FF]/90"
+                onClick={handleNextFromName}
+                className="w-full min-h-[46px] rounded-xl bg-[#007AFF] dark:bg-[#0A84FF] text-white font-semibold text-sm flex items-center justify-center gap-1.5 hover:opacity-95 active:scale-[0.99] transition-all"
               >
                 Weiter
                 <ChevronRight className="w-4 h-4" />
@@ -349,27 +314,31 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
             </div>
           )}
 
-          {/* STEP 2: Measurements (ONLY Height & Weight) */}
+          {/* STEP 2: Measurements (Height & Weight) */}
           {step === 2 && (
-            <div className="space-y-6">
+            <div className="space-y-6 animate-atlas-fade">
               <div>
                 <h1 className="font-display text-2xl font-bold">Körpermaße</h1>
-                <p className="text-xs text-zinc-400 mt-1">Größe und aktuelles Gewicht.</p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                  Größe und aktuelles Gewicht.
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1.5">Größe (cm)</label>
+                  <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                    Größe (cm)
+                  </label>
                   <input
                     type="number"
                     inputMode="decimal"
                     value={heightCm}
                     onChange={(e) => setHeightCm(e.target.value)}
-                    className="w-full min-h-[48px] rounded-xl bg-[#141418] border border-white/10 px-3.5 text-base font-mono-num text-white focus:outline-none focus:border-[#0A84FF]"
+                    className="w-full min-h-[48px] rounded-xl bg-zinc-50 dark:bg-[#18181D] border border-black/10 dark:border-white/10 px-3.5 text-base font-mono-num text-zinc-900 dark:text-white focus:outline-none focus:border-[#0A84FF]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1.5">
+                  <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
                     Gewicht ({preferredUnit})
                   </label>
                   <input
@@ -378,7 +347,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                     step="0.5"
                     value={weightInput}
                     onChange={(e) => setWeightInput(e.target.value)}
-                    className="w-full min-h-[48px] rounded-xl bg-[#141418] border border-white/10 px-3.5 text-base font-mono-num text-white focus:outline-none focus:border-[#0A84FF]"
+                    className="w-full min-h-[48px] rounded-xl bg-zinc-50 dark:bg-[#18181D] border border-black/10 dark:border-white/10 px-3.5 text-base font-mono-num text-zinc-900 dark:text-white focus:outline-none focus:border-[#0A84FF]"
                   />
                 </div>
               </div>
@@ -387,7 +356,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="min-h-[46px] px-4 rounded-xl bg-[#141418] border border-white/10 text-zinc-300 text-sm font-medium flex items-center gap-1"
+                  className="min-h-[46px] px-4 rounded-xl bg-zinc-100 dark:bg-[#18181D] border border-black/10 dark:border-white/10 text-zinc-700 dark:text-zinc-300 text-sm font-medium flex items-center gap-1 hover:bg-zinc-200 dark:hover:bg-white/10 transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   Zurück
@@ -395,7 +364,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 <button
                   type="button"
                   onClick={() => setStep(3)}
-                  className="flex-1 min-h-[46px] rounded-xl bg-[#0A84FF] text-white font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-[#0A84FF]/90"
+                  className="flex-1 min-h-[46px] rounded-xl bg-[#007AFF] dark:bg-[#0A84FF] text-white font-semibold text-sm flex items-center justify-center gap-1.5 hover:opacity-95 active:scale-[0.99] transition-all"
                 >
                   Weiter
                   <ChevronRight className="w-4 h-4" />
@@ -406,10 +375,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
 
           {/* STEP 3: Minimal Fitness Goal */}
           {step === 3 && (
-            <div className="space-y-6">
+            <div className="space-y-6 animate-atlas-fade">
               <div>
                 <h1 className="font-display text-2xl font-bold">Fitnessziel</h1>
-                <p className="text-xs text-zinc-400 mt-1">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                   Steuert deine Progressive Overload Ziele.
                 </p>
               </div>
@@ -422,14 +391,16 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                       key={g.id}
                       type="button"
                       onClick={() => setFitnessGoal(g.id)}
-                      className={`text-left rounded-xl p-3.5 border transition-colors ${
+                      className={`text-left rounded-xl p-3.5 border transition-all ${
                         active
-                          ? 'bg-[#0A84FF]/15 border-[#0A84FF] text-white'
-                          : 'bg-[#141418] border-white/10 text-zinc-300 hover:border-white/25'
+                          ? 'bg-[#007AFF]/10 dark:bg-[#0A84FF]/15 border-[#007AFF] dark:border-[#0A84FF] text-zinc-900 dark:text-white'
+                          : 'bg-zinc-50 dark:bg-[#18181D] border-black/10 dark:border-white/10 text-zinc-700 dark:text-zinc-300 hover:border-black/25 dark:hover:border-white/25'
                       }`}
                     >
                       <p className="text-sm font-semibold">{g.title}</p>
-                      <p className="text-[11px] text-zinc-400 mt-0.5">{g.subtitle}</p>
+                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                        {g.subtitle}
+                      </p>
                     </button>
                   );
                 })}
@@ -437,11 +408,13 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1.5">Level</label>
+                  <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                    Level
+                  </label>
                   <select
                     value={experienceLevel}
                     onChange={(e) => setExperienceLevel(e.target.value as ExperienceLevel)}
-                    className="w-full min-h-[44px] rounded-xl bg-[#141418] border border-white/10 px-3 text-xs font-semibold text-white"
+                    className="w-full min-h-[44px] rounded-xl bg-zinc-50 dark:bg-[#18181D] border border-black/10 dark:border-white/10 px-3 text-xs font-semibold text-zinc-900 dark:text-white"
                   >
                     <option value="beginner">Einsteiger</option>
                     <option value="intermediate">Fortgeschritten</option>
@@ -449,11 +422,13 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1.5">Tage / Woche</label>
+                  <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                    Tage / Woche
+                  </label>
                   <select
                     value={weeklyTargetDays}
                     onChange={(e) => setWeeklyTargetDays(Number(e.target.value))}
-                    className="w-full min-h-[44px] rounded-xl bg-[#141418] border border-white/10 px-3 text-xs font-mono-num font-semibold text-white"
+                    className="w-full min-h-[44px] rounded-xl bg-zinc-50 dark:bg-[#18181D] border border-black/10 dark:border-white/10 px-3 text-xs font-mono-num font-semibold text-zinc-900 dark:text-white"
                   >
                     {[2, 3, 4, 5, 6, 7].map((d) => (
                       <option key={d} value={d}>
@@ -468,7 +443,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="min-h-[46px] px-4 rounded-xl bg-[#141418] border border-white/10 text-zinc-300 text-sm font-medium flex items-center gap-1"
+                  className="min-h-[46px] px-4 rounded-xl bg-zinc-100 dark:bg-[#18181D] border border-black/10 dark:border-white/10 text-zinc-700 dark:text-zinc-300 text-sm font-medium flex items-center gap-1 hover:bg-zinc-200 dark:hover:bg-white/10 transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   Zurück
@@ -477,7 +452,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                   type="button"
                   disabled={submitting}
                   onClick={handleFinish}
-                  className="flex-1 min-h-[46px] rounded-xl bg-[#30D158] text-black font-bold text-sm flex items-center justify-center gap-1.5 hover:bg-[#30D158]/90 disabled:opacity-50"
+                  className="flex-1 min-h-[46px] rounded-xl bg-[#30D158] text-black font-bold text-sm flex items-center justify-center gap-1.5 hover:bg-[#30D158]/90 active:scale-[0.99] transition-all disabled:opacity-50"
                 >
                   {submitting ? 'Speichert…' : 'Starten'}
                   <Check className="w-4 h-4" />

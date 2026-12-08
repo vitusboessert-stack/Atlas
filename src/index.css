@@ -3,32 +3,51 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  --atlas-bg: #F6F6F3;
+  --atlas-surface: #FFFFFF;
+  --atlas-surface-elevated: #EFECE6;
+  --atlas-border: rgba(15, 23, 42, 0.09);
+  --atlas-text: #111827;
+  --atlas-muted: #6B7280;
+  --atlas-blue: #007AFF;
+  --atlas-green: #30D158;
+  --atlas-red: #FF3B30;
+}
+
+html.dark {
   --atlas-bg: #000000;
   --atlas-surface: #111114;
-  --atlas-surface-elevated: #1c1c21;
+  --atlas-surface-elevated: #1C1C21;
   --atlas-border: rgba(255, 255, 255, 0.09);
-  --atlas-blue: #0a84ff;
-  --atlas-green: #30d158;
-  --atlas-red: #ff3b30;
+  --atlas-text: #FFFFFF;
+  --atlas-muted: #A1A1AA;
+  --atlas-blue: #0A84FF;
+  --atlas-green: #30D158;
+  --atlas-red: #FF3B30;
 }
 
 @layer base {
   html {
-    background-color: #000000;
-    color: #ffffff;
-    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--atlas-bg);
+    color: var(--atlas-text);
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    color-scheme: light;
+    transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1), color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html.dark {
     color-scheme: dark;
   }
 
   body {
-    background-color: #000000;
-    color: #ffffff;
+    background-color: var(--atlas-bg);
+    color: var(--atlas-text);
     min-height: 100dvh;
     overflow-x: hidden;
   }
 
   h1, h2, h3, .font-display {
-    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
     text-wrap: balance;
   }
 
@@ -38,26 +57,72 @@
   }
 }
 
-/* Subtle custom scrollbars for dark OLED UI */
+/* Smooth iOS + Notion spring-like entrance & sheet animations */
+@keyframes atlasFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes atlasSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes atlasPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-atlas-fade {
+  animation: atlasFadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-atlas-sheet {
+  animation: atlasSheetUp 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-atlas-pop {
+  animation: atlasPopIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Subtle custom scrollbars for Light & Dark UI */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #000000;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27272d;
+  background: rgba(113, 113, 122, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3a3a44;
+  background: rgba(113, 113, 122, 0.55);
 }
 
-/* Remove number input spinners for clean gym-floor numeric entry */
+/* Remove number input spinners for clean numeric entry */
 input[type='number']::-webkit-inner-spin-button,
 input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;

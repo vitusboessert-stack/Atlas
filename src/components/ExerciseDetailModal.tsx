@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { Exercise3DPlayer } from './Exercise3DPlayer';
 import type { ExerciseDefinition, FitnessGoal, WeightUnit, WorkoutLog } from '../types/atlas';
+import type { AtlasTheme } from '../lib/localStore';
 import { buildExerciseProgressSeries, calculateProgressiveOverload } from '../lib/overload';
 import { formatWeight, toDisplayWeight } from '../lib/units';
 
@@ -19,6 +20,7 @@ interface ExerciseDetailModalProps {
   workouts: WorkoutLog[];
   unit: WeightUnit;
   goal: FitnessGoal;
+  theme: AtlasTheme;
   initialTab?: 'guide' | 'graphs' | 'history';
   onClose: () => void;
 }
@@ -28,11 +30,14 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
   workouts,
   unit,
   goal,
+  theme,
   initialTab = 'guide',
   onClose,
 }) => {
   const [tab, setTab] = useState<'guide' | 'graphs' | 'history'>(initialTab);
   const [chartMetric, setChartMetric] = useState<'weight' | 'reps' | 'e1rm'>('weight');
+
+  const isDark = theme === 'dark';
 
   const overload = useMemo(
     () => calculateProgressiveOverload(exercise.id, workouts, goal, exercise),
@@ -68,17 +73,17 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/85 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/60 dark:bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={exercise.name}
     >
-      <div className="w-full sm:max-w-2xl max-h-[92dvh] rounded-t-3xl sm:rounded-3xl bg-[#111114] border border-white/15 flex flex-col overflow-hidden">
+      <div className="w-full sm:max-w-2xl max-h-[92dvh] rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/15 flex flex-col overflow-hidden shadow-2xl animate-atlas-sheet">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-white/10 flex items-start justify-between gap-3">
+        <div className="px-5 py-4 border-b border-zinc-200/80 dark:border-white/10 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="font-display text-xl font-bold text-white truncate">
+              <h2 className="font-display text-xl font-bold text-zinc-900 dark:text-white truncate">
                 {exercise.name}
               </h2>
               {overload?.isOverloadExpected && (
@@ -95,28 +100,30 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
                 </span>
               )}
             </div>
-            <p className="text-xs text-zinc-400 mt-0.5">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
               {exercise.bodyPart} · {exercise.category} · {exercise.primaryMuscle}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] rounded-xl bg-[#1C1C21] text-zinc-300 hover:text-white flex items-center justify-center shrink-0"
+            className="min-h-[38px] min-w-[38px] rounded-full bg-zinc-100 dark:bg-[#1C1C21] text-zinc-500 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white flex items-center justify-center shrink-0 transition-colors"
             aria-label="Schließen"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Segmented Tabs */}
+        {/* Native iOS Segmented Control */}
         <div className="px-5 pt-3">
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#1C1C21]">
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-[#1C1C21]">
             <button
               type="button"
               onClick={() => setTab('guide')}
-              className={`min-h-[38px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                tab === 'guide' ? 'bg-[#0A84FF] text-white' : 'text-zinc-400 hover:text-white'
+              className={`min-h-[36px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+                tab === 'guide'
+                  ? 'bg-white dark:bg-[#0A84FF] text-zinc-900 dark:text-white shadow-xs'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
               }`}
             >
               <PlayCircle className="w-3.5 h-3.5" />
@@ -125,8 +132,10 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
             <button
               type="button"
               onClick={() => setTab('graphs')}
-              className={`min-h-[38px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                tab === 'graphs' ? 'bg-[#0A84FF] text-white' : 'text-zinc-400 hover:text-white'
+              className={`min-h-[36px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+                tab === 'graphs'
+                  ? 'bg-white dark:bg-[#0A84FF] text-zinc-900 dark:text-white shadow-xs'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
               }`}
             >
               <TrendingUp className="w-3.5 h-3.5" />
@@ -135,8 +144,10 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
             <button
               type="button"
               onClick={() => setTab('history')}
-              className={`min-h-[38px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                tab === 'history' ? 'bg-[#0A84FF] text-white' : 'text-zinc-400 hover:text-white'
+              className={`min-h-[36px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+                tab === 'history'
+                  ? 'bg-white dark:bg-[#0A84FF] text-zinc-900 dark:text-white shadow-xs'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
               }`}
             >
               <History className="w-3.5 h-3.5" />
@@ -148,12 +159,12 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
         {/* Scrollable Content */}
         <div className="p-5 overflow-y-auto space-y-5">
           {overload?.isOverloadExpected && (
-            <div className="rounded-2xl bg-[#FF3B30]/12 border border-[#FF3B30]/35 p-4 flex items-start gap-3">
+            <div className="rounded-2xl bg-[#FF3B30]/10 dark:bg-[#FF3B30]/12 border border-[#FF3B30]/35 p-4 flex items-start gap-3">
               <span className="w-7 h-7 rounded-lg bg-[#FF3B30] text-white font-black text-base flex items-center justify-center shrink-0">
                 !
               </span>
               <div className="space-y-0.5">
-                <p className="text-sm font-bold text-white">
+                <p className="text-sm font-bold text-zinc-900 dark:text-white">
                   Progressive Overload Ziel:{' '}
                   <span className="text-[#FF3B30] font-mono-num">
                     {overload.targetWeightKg > 0
@@ -161,7 +172,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
                       : `${overload.targetReps} Wdh.`}
                   </span>
                 </p>
-                <p className="text-xs text-zinc-300">{overload.reason}</p>
+                <p className="text-xs text-zinc-600 dark:text-zinc-300">{overload.reason}</p>
               </div>
             </div>
           )}
@@ -175,16 +186,14 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
               />
 
               <div className="space-y-3 px-1">
-                <h3 className="text-lg font-bold text-white">Instructions</h3>
+                <h3 className="text-lg font-bold text-zinc-900 dark:text-white">Instructions</h3>
                 <ol className="space-y-3.5">
                   {exercise.tips.map((tip, i) => (
                     <li
                       key={i}
-                      className="text-[15px] leading-relaxed text-zinc-200 flex items-start gap-3"
+                      className="text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-200 flex items-start gap-3"
                     >
-                      <span className="font-semibold text-zinc-400 shrink-0 w-5">
-                        {i + 1}.
-                      </span>
+                      <span className="font-semibold text-zinc-400 shrink-0 w-5">{i + 1}.</span>
                       <span>{tip}</span>
                     </li>
                   ))}
@@ -192,17 +201,17 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
               </div>
 
               {exercise.mistakes.length > 0 && (
-                <div className="space-y-3 px-1 pt-2 border-t border-white/10">
-                  <h3 className="text-base font-bold text-white">Häufige Fehler</h3>
+                <div className="space-y-3 px-1 pt-3 border-t border-zinc-200/80 dark:border-white/10">
+                  <h3 className="text-base font-bold text-zinc-900 dark:text-white">
+                    Häufige Fehler
+                  </h3>
                   <ol className="space-y-2.5">
                     {exercise.mistakes.map((m, i) => (
                       <li
                         key={i}
-                        className="text-sm leading-relaxed text-zinc-300 flex items-start gap-3"
+                        className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-300 flex items-start gap-3"
                       >
-                        <span className="font-semibold text-[#FF3B30] shrink-0 w-5">
-                          {i + 1}.
-                        </span>
+                        <span className="font-semibold text-[#FF3B30] shrink-0 w-5">{i + 1}.</span>
                         <span>{m}</span>
                       </li>
                     ))}
@@ -215,7 +224,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
           {tab === 'graphs' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-1 p-1 rounded-xl bg-[#1C1C21]">
+                <div className="flex items-center gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-[#1C1C21]">
                   {(
                     [
                       { id: 'weight', label: `Gewicht (${unit})` },
@@ -227,10 +236,10 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
                       key={m.id}
                       type="button"
                       onClick={() => setChartMetric(m.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                         chartMetric === m.id
-                          ? 'bg-white text-black'
-                          : 'text-zinc-400 hover:text-white'
+                          ? 'bg-white text-zinc-900 shadow-xs'
+                          : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                       }`}
                     >
                       {m.label}
@@ -240,32 +249,44 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
               </div>
 
               {chartData.length === 0 ? (
-                <div className="rounded-2xl bg-[#18181D] border border-white/5 p-8 text-center space-y-2">
-                  <p className="text-sm font-semibold text-white">Noch keine Trainingsdaten</p>
-                  <p className="text-xs text-zinc-400">
+                <div className="rounded-2xl bg-[#F6F6F3] dark:bg-[#18181D] border border-zinc-200/70 dark:border-white/5 p-8 text-center space-y-2">
+                  <p className="text-sm font-semibold text-zinc-900 dark:text-white">
+                    Noch keine Trainingsdaten
+                  </p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
                     Protokolliere diese Übung mindestens einmal, um hier deine Gewichts- und
                     Rep-Kurve zu sehen.
                   </p>
                 </div>
               ) : (
-                <div className="rounded-2xl bg-[#18181D] border border-white/5 p-4 h-72">
+                <div className="rounded-2xl bg-[#F6F6F3] dark:bg-[#18181D] border border-zinc-200/70 dark:border-white/5 p-4 h-72">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={chartData}>
                       <defs>
                         <linearGradient id="atlasExGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#0A84FF" stopOpacity={0.45} />
+                          <stop offset="5%" stopColor="#0A84FF" stopOpacity={0.4} />
                           <stop offset="95%" stopColor="#0A84FF" stopOpacity={0.02} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
-                      <XAxis dataKey="date" stroke="#71717A" fontSize={11} />
-                      <YAxis stroke="#71717A" fontSize={11} width={42} />
+                      <CartesianGrid
+                        stroke={isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.08)'}
+                        vertical={false}
+                      />
+                      <XAxis dataKey="date" stroke={isDark ? '#71717A' : '#6B7280'} fontSize={11} />
+                      <YAxis
+                        stroke={isDark ? '#71717A' : '#6B7280'}
+                        fontSize={11}
+                        width={42}
+                      />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#111114',
-                          border: '1px solid rgba(255,255,255,0.12)',
+                          backgroundColor: isDark ? '#111114' : '#FFFFFF',
+                          border: isDark
+                            ? '1px solid rgba(255,255,255,0.12)'
+                            : '1px solid rgba(15,23,42,0.1)',
                           borderRadius: '12px',
                           fontSize: '12px',
+                          color: isDark ? '#FFFFFF' : '#111827',
                         }}
                       />
                       <Area
@@ -292,8 +313,8 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
           {tab === 'history' && (
             <div className="space-y-3">
               {historySessions.length === 0 ? (
-                <div className="rounded-2xl bg-[#18181D] border border-white/5 p-8 text-center">
-                  <p className="text-sm text-zinc-400">
+                <div className="rounded-2xl bg-[#F6F6F3] dark:bg-[#18181D] border border-zinc-200/70 dark:border-white/5 p-8 text-center">
+                  <p className="text-sm text-zinc-500 dark:text-zinc-400">
                     Noch keine absolvierten Sätze für {exercise.name}.
                   </p>
                 </div>
@@ -301,11 +322,13 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
                 historySessions.map(({ workout, ex }) => (
                   <div
                     key={workout.id}
-                    className="rounded-2xl bg-[#18181D] border border-white/5 p-4 space-y-2"
+                    className="rounded-2xl bg-[#F6F6F3] dark:bg-[#18181D] border border-zinc-200/70 dark:border-white/5 p-4 space-y-2"
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-white">{workout.title}</span>
-                      <span className="text-zinc-400">
+                      <span className="font-semibold text-zinc-900 dark:text-white">
+                        {workout.title}
+                      </span>
+                      <span className="text-zinc-500 dark:text-zinc-400">
                         {new Date(workout.finishedAt).toLocaleDateString('de-DE', {
                           day: '2-digit',
                           month: 'short',
@@ -317,7 +340,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
                       {ex?.sets.map((s, idx) => (
                         <div
                           key={s.id}
-                          className="flex items-center justify-between text-xs font-mono-num text-zinc-300"
+                          className="flex items-center justify-between text-xs font-mono-num text-zinc-700 dark:text-zinc-300"
                         >
                           <span className="text-zinc-500">Satz {idx + 1}</span>
                           <span>

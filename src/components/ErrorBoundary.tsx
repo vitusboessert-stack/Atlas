@@ -25,20 +25,24 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-black text-white flex items-center justify-center p-6">
-          <div className="max-w-md w-full rounded-2xl bg-[#111114] border border-white/10 p-6 space-y-4">
+        <div className="min-h-screen bg-[#F6F6F3] dark:bg-black text-zinc-900 dark:text-white flex items-center justify-center p-6">
+          <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#111114] border border-black/10 dark:border-white/10 p-6 space-y-4 shadow-xl">
             <div className="flex items-center gap-3">
               <AtlasLogo size={36} />
               <div>
                 <h1 className="text-lg font-bold">Atlas Systemhinweis</h1>
-                <p className="text-xs text-zinc-400">Datenbank- oder Sitzungsfehler</p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Datenbank- oder Sitzungsfehler
+                </p>
               </div>
             </div>
-            <p className="text-sm text-zinc-300 break-words">{this.state.message}</p>
+            <p className="text-sm text-zinc-600 dark:text-zinc-300 break-words">
+              {this.state.message}
+            </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="w-full min-h-[44px] rounded-xl bg-[#0A84FF] text-white text-sm font-semibold hover:bg-[#0A84FF]/90 transition-colors"
+              className="w-full min-h-[44px] rounded-xl bg-[#007AFF] dark:bg-[#0A84FF] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
             >
               App neu laden
             </button>
